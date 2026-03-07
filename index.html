@@ -1,30 +1,27 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>DA Sampling Calculator</title>
-<style>
-  *{box-sizing:border-box;margin:0;padding:0;}
-  body{font-family:system-ui,sans-serif;}
-  input[type=number]::-webkit-inner-spin-button{opacity:1;}
-  input:focus{outline:2px solid #58a6ff !important;}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DA Sampling Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { opacity: 1; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1117; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+    #root { min-height: 100vh; }
+  </style>
 </head>
 <body>
-<div id="root"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/recharts/2.1.9/Recharts.js"></script>
-<script>
-const React = window.React;
-const { useState, useMemo, useCallback, useRef, useEffect } = React;
-const { ResponsiveContainer, ComposedChart, LineChart, BarChart, ScatterChart,
-        Line, Bar, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
-        ReferenceLine, ReferenceArea, Area, AreaChart } = window.Recharts;
-</script>
-<script>
+  <div id="root"></div>
+  <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.1.9/umd/Recharts.js"></script>
+  <script>
 var __defProp = Object.defineProperty;
 var __defProps = Object.defineProperties;
 var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
@@ -239,6 +236,21 @@ function simMajority(n, p, trials) {
   }
   return count / trials;
 }
+const C = {
+  bg: "#0d1117",
+  panel: "#161b22",
+  panel2: "#1c2128",
+  border: "#30363d",
+  blue: "#58a6ff",
+  red: "#f85149",
+  green: "#3fb950",
+  yellow: "#d29922",
+  purple: "#bc8cff",
+  orange: "#e07b39",
+  teal: "#39d0c8",
+  text: "#e6edf3",
+  muted: "#8b949e"
+};
 const MULTI_DELTA_COLORS = [C.blue, C.red, C.green, C.yellow, C.purple];
 const MULTI_S_COLORS = [C.blue, C.red, C.green, C.yellow];
 const TAB_DESC = {
@@ -404,22 +416,19 @@ function CustomTT({ active, payload, label, labelFmt, valFmt }) {
     padding: "7px 11px"
   } }, /* @__PURE__ */ React.createElement("div", { style: { color: C.muted, marginBottom: 3 } }, "x: ", labelFmt ? labelFmt(label) : label), payload.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { color: p.color || C.text } }, p.name, ": ", valFmt ? valFmt(p.value) : typeof p.value === "number" ? p.value.toPrecision(4) : p.value)));
 }
-const TABS_MAIN = [
-  { id: "detect", label: "Detection Prob." },
-  { id: "median", label: "Blockchain" },
-  { id: "wasted", label: "Wasted Slots" }
-];
-const TABS_TECH = [
+const TABS = [
   { id: "errors", label: "\u03B1 & \u03B2 Curves" },
+  { id: "detect", label: "Detection Prob." },
   { id: "multidelta", label: "Multi-\u0394 Overlay" },
   { id: "sweep", label: "\u03C4* vs \u03B5 Sweep" },
   { id: "network", label: "Network Bounds" },
+  { id: "wasted", label: "Wasted Slots" },
   { id: "chernoff", label: "Chernoff Bound" },
+  { id: "median", label: "Blockchain" },
   { id: "builder", label: "Block Builder" }
 ];
-const TABS = [...TABS_MAIN, ...TABS_TECH];
 function DACalculator() {
-  const [N_input, setN_input] = useState(2048);
+  const [K, setK] = useState(1024);
   const [r, setR] = useState(2);
   const [S, setS] = useState(20);
   const [tau, setTau] = useState(13);
@@ -430,12 +439,12 @@ function DACalculator() {
   const [NB, setNB] = useState(1024);
   const [T_epoch, setT_epoch] = useState(388800);
   const [p_inv, setP_inv] = useState(0.6);
-  const [darkMode, setDarkMode] = useState(true);
+  const [p_tight, setP_tight] = useState(0.2);
   const [deltaList, setDeltaList] = useState("1,10,100,500");
   const [sweepSList, setSweepSList] = useState("10,20,50,100");
   const [simData, setSimData] = useState(null);
   const [simRunning, setSimRunning] = useState(false);
-  const [simTrials, setSimTrials] = useState(10);
+  const [simTrials, setSimTrials] = useState(200);
   const [q_conf, setQ_conf] = useState(0.99);
   const [bSimTrials, setBSimTrials] = useState(100);
   const [builderSimData, setBuilderSimData] = useState(null);
@@ -450,39 +459,8 @@ function DACalculator() {
   const [wastedSimRunning, setWastedSimRunning] = useState(false);
   const [chernSimData, setChernSimData] = useState(null);
   const [chernSimRunning, setChernSimRunning] = useState(false);
-  const [tab, setTab] = useState("detect");
-  const N = Math.max(r, N_input - N_input % r || r);
-  const K = Math.floor(N / r);
-  const p_tight = parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4));
-  const C2 = darkMode ? {
-    bg: "#0d1117",
-    panel: "#161b22",
-    panel2: "#1c2128",
-    border: "#30363d",
-    blue: "#58a6ff",
-    red: "#f85149",
-    green: "#3fb950",
-    yellow: "#d29922",
-    purple: "#bc8cff",
-    orange: "#e07b39",
-    teal: "#39d0c8",
-    text: "#e6edf3",
-    muted: "#8b949e"
-  } : {
-    bg: "#ffffff",
-    panel: "#f6f8fa",
-    panel2: "#eaeef2",
-    border: "#d0d7de",
-    blue: "#0969da",
-    red: "#cf222e",
-    green: "#1a7f37",
-    yellow: "#9a6700",
-    purple: "#8250df",
-    orange: "#bc4c00",
-    teal: "#0969da",
-    text: "#1f2328",
-    muted: "#57606a"
-  };
+  const [tab, setTab] = useState("errors");
+  const N = r * K;
   const lf = useMemo(() => makeLogFact(Math.max(N, 500) + 20), [N]);
   const stats = useMemo(() => {
     const a = pDetect(N, K, S, tau, lf);
@@ -599,7 +577,7 @@ function DACalculator() {
     });
   }, [N, K, sweepSArr, lf]);
   const NB_VALS = [1, 10, 100, 1024];
-  const NB_COLORS = [C2.yellow, C2.green, C2.red, C2.blue];
+  const NB_COLORS = [C.yellow, C.green, C.red, C.blue];
   const networkData = useMemo(() => Array.from({ length: 91 }, (_, i) => {
     const n = i + 10, half = Math.ceil(n / 2);
     const row = { n };
@@ -756,16 +734,16 @@ function DACalculator() {
         deltaArr.forEach((d) => {
           bh[d] = 0;
         });
-        for (let i = 0; i < nNodes; i++) {
+        for (let i = 0; i < simTrials; i++) {
           if (sampleHypergeometric(N, K, S) >= t) ah++;
           deltaArr.forEach((d) => {
             if (sampleHypergeometric(N, K + d, S) < t) bh[d]++;
           });
         }
-        const af = ah / nNodes;
+        const af = ah / simTrials;
         const row = { tau: t, alpha_sim: af > 0 ? parseFloat(Math.log10(af).toFixed(3)) : null };
         deltaArr.forEach((d) => {
-          const bf = bh[d] / nNodes;
+          const bf = bh[d] / simTrials;
           row[`beta_sim_${d}`] = bf > 0 ? parseFloat(Math.log10(bf).toFixed(3)) : null;
         });
         return row;
@@ -860,58 +838,26 @@ function DACalculator() {
   const KN = K / N;
   const KDN = Math.min((K + Delta) / N, 1);
   const ML = 55, MR = 20;
-  return /* @__PURE__ */ React.createElement("div", { style: { background: C2.bg, minHeight: "100vh", color: C2.text, padding: "20px 18px" } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: "0.18em", color: C2.muted, fontFamily: "monospace", marginBottom: 5 } }, "DATA AVAILABILITY SAMPLING \u2014 PARAMETRIC CALCULATOR"), /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 21, fontWeight: 700, color: C2.text, letterSpacing: "-0.02em" } }, "DA Sampling Calculator"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 3, fontSize: 11, color: C2.muted } }, "N = ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue, fontFamily: "monospace" } }, N), "\xA0\xB7\xA0 K = N/r = ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green, fontFamily: "monospace" } }, K), "\xA0\xB7\xA0 K/N = ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green, fontFamily: "monospace" } }, (K / N).toFixed(3)), "\xA0\xB7\xA0 Recoverable if N_A \u2265 ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green, fontFamily: "monospace" } }, K + 1))), /* @__PURE__ */ React.createElement("button", { onClick: () => setDarkMode((d) => !d), style: {
-    position: "fixed",
-    top: 16,
-    right: 18,
-    background: "transparent",
-    border: `1px solid ${C2.border}`,
-    borderRadius: 6,
-    padding: "5px 11px",
-    cursor: "pointer",
-    fontSize: 11,
-    color: C2.muted,
-    fontFamily: "monospace",
-    zIndex: 1e3,
-    transition: "all 0.15s"
-  } }, darkMode ? "\u2600 Light" : "\u25D7 Dark"), /* @__PURE__ */ React.createElement("div", { style: { background: C2.panel, border: `1px solid ${C2.border}`, borderRadius: 10, padding: "16px 20px", marginBottom: 16 } }, /* @__PURE__ */ React.createElement(SecHead, null, "DA Sampling Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { style: { background: C.bg, minHeight: "100vh", color: C.text, padding: "20px 18px" } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: "0.18em", color: C.muted, fontFamily: "monospace", marginBottom: 5 } }, "DATA AVAILABILITY SAMPLING \u2014 PARAMETRIC CALCULATOR"), /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 21, fontWeight: 700, color: C.text, letterSpacing: "-0.02em" } }, "DA Sampling Analysis"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 3, fontSize: 11, color: C.muted } }, "N = r\xB7K = ", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue, fontFamily: "monospace" } }, N), "\xA0\xB7\xA0 K/N = ", /* @__PURE__ */ React.createElement("span", { style: { color: C.green, fontFamily: "monospace" } }, (K / N).toFixed(3)), "\xA0\xB7\xA0 Recoverable if N_A \u2265 ", /* @__PURE__ */ React.createElement("span", { style: { color: C.green, fontFamily: "monospace" } }, K + 1))), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", marginBottom: 16 } }, /* @__PURE__ */ React.createElement(SecHead, null, "DA Sampling Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
     ParamInput,
     {
-      label: "N (total chunks)",
-      tip: "Total number of chunks after erasure coding.\nK = N/r is calculated automatically.\nLarger N gives finer sampling granularity\nbut increases storage and proof sizes.",
-      value: N_input,
-      onChange: (v) => setN_input(Math.max(2, Math.round(v))),
-      min: 2,
-      step: 1
+      label: "K",
+      tip: "Number of chunks needed to reconstruct the original data.\nAny K out of the total N chunks are sufficient.\nA higher K/N ratio means the network stores less redundancy\nbut makes it harder to tell available from unavailable data.",
+      value: K,
+      onChange: setK,
+      min: 1
     }
   ), /* @__PURE__ */ React.createElement(
     ParamInput,
     {
-      label: "r (redundancy)",
-      tip: "Expansion factor. K = N/r chunks are needed\nfor recovery. Higher r makes withholding\neasier to detect but requires more storage.",
+      label: "r",
+      tip: "How many times the data is expanded through erasure coding.\nTotal chunks N = r \xD7 K.\nHigher redundancy makes it easier to detect\nwhen chunks are being withheld,\nbut requires more storage across the network.",
       value: r,
-      onChange: (v) => setR(Math.max(1, Math.round(v))),
+      onChange: setR,
       min: 1,
       max: 16
     }
-  ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3 } }, /* @__PURE__ */ React.createElement("label", { style: {
-    fontSize: 11,
-    color: C2.muted,
-    fontFamily: "monospace",
-    letterSpacing: "0.04em",
-    display: "flex",
-    alignItems: "center",
-    gap: 2
-  } }, "K = N/r", /* @__PURE__ */ React.createElement(Tip, { text: "Recovery threshold \u2014 derived from N and r.\nAny K out of N chunks are sufficient to reconstruct the data." })), /* @__PURE__ */ React.createElement("div", { style: {
-    background: C2.bg,
-    border: `1px solid ${C2.border}`,
-    borderRadius: 5,
-    color: C2.blue,
-    fontFamily: "monospace",
-    fontSize: 12,
-    padding: "4px 8px",
-    width: 108
-  } }, K)), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(
     ParamInput,
     {
       label: "S (sample)",
@@ -952,13 +898,13 @@ function DACalculator() {
       min: 1e-10,
       max: 1
     }
-  ), /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: false, onClick: () => setTau(stats.optTau) }, "Auto \u03C4* = ", stats.optTau), (() => {
+  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: false, onClick: () => setTau(stats.optTau) }, "Auto \u03C4* = ", stats.optTau), (() => {
     const opt = findOptimalDelta(N, K, S, epsilon, lf);
-    return opt ? /* @__PURE__ */ React.createElement(Btn, { color: C2.purple, active: false, onClick: () => {
+    return opt ? /* @__PURE__ */ React.createElement(Btn, { color: C.purple, active: false, onClick: () => {
       setDelta(opt.delta);
       setTau(opt.tau);
-    } }, "Auto \u0394*(\u03B5) = ", opt.delta, " \xA0\u03C4=", opt.tau) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.red, fontFamily: "monospace" } }, "No \u0394*(\u03B5) solution for S=", S);
-  })()), /* @__PURE__ */ React.createElement("div", { style: { height: 1, background: C2.border, margin: "14px 0" } }), /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain / Network Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
+    } }, "Auto \u0394*(\u03B5) = ", opt.delta, " \xA0\u03C4=", opt.tau) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.red, fontFamily: "monospace" } }, "No \u0394*(\u03B5) solution for S=", S);
+  })()), /* @__PURE__ */ React.createElement("div", { style: { height: 1, background: C.border, margin: "14px 0" } }), /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain / Network Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
     ParamInput,
     {
       label: "n (nodes)",
@@ -1008,77 +954,68 @@ function DACalculator() {
       min: 0.01,
       max: 0.99
     }
-  ), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 3 } }, /* @__PURE__ */ React.createElement("label", { style: {
-    fontSize: 11,
-    color: C2.muted,
-    fontFamily: "monospace",
-    letterSpacing: "0.04em",
-    display: "flex",
-    alignItems: "center",
-    gap: 2
-  } }, "p_tight (auto)", /* @__PURE__ */ React.createElement(Tip, { text: "Detection probability in the grey zone.\nAutomatically derived from \u03B5 and N_B.\nAlways kept below 0.5." })), /* @__PURE__ */ React.createElement("div", { style: {
-    background: C2.bg,
-    border: `1px solid ${C2.border}`,
-    borderRadius: 5,
-    color: C2.teal,
-    fontFamily: "monospace",
-    fontSize: 12,
-    padding: "4px 8px",
-    width: 108
-  } }, p_tight)))), (() => {
-    const optD = findOptimalDelta(N, K, S, epsilon, lf);
-    return /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 } }, /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "\u03B1(\u03C4) \u2014 Type I",
-        tip: "Probability that a validator incorrectly accepts\na block whose data cannot be recovered.\nSafety error \u2014 lower is better.",
-        value: stats.alpha.toExponential(3),
-        color: C2.blue
-      }
-    ), /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "\u03B2(\u03C4,\u0394) \u2014 Type II",
-        tip: "Probability that a validator incorrectly rejects\na block whose data is recoverable.\nLiveness error \u2014 lower means fewer wasted slots.",
-        value: stats.beta.toExponential(3),
-        color: C2.red
-      }
-    ), /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "Optimal \u03C4*",
-        tip: "Threshold that best balances both error types.\nClick Auto \u03C4* above to apply it.",
-        value: `${stats.optTau}  (\u03B5*\u2248${stats.optMaxErr.toExponential(1)})`,
-        color: C2.green
-      }
-    ), /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "Optimal \u0394*(\u03B5)",
-        tip: "Smallest margin satisfying both error bounds at \u03B5.\nClick Auto \u0394*(\u03B5) above to apply it.",
-        value: optD ? `${optD.delta}  (\u03C4=${optD.tau})` : "\u2014",
-        color: C2.purple
-      }
-    ), /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "K/N ratio",
-        tip: "Fraction of chunks needed for recovery.\nHigher = less redundancy = harder to distinguish\navailable from unavailable.",
-        value: `${(K / N).toFixed(3)}  (${(K / N * 100).toFixed(1)}%)`
-      }
-    ), /* @__PURE__ */ React.createElement(
-      StatCard,
-      {
-        label: "Non-empty slots",
-        tip: "Fraction of slots with a non-empty block,\nand expected count per epoch.",
-        value: `${(f * 100).toFixed(2)}%  \u2248 ${Math.round(T_epoch * f).toLocaleString()}/epoch`,
-        color: C2.yellow
-      }
-    ));
-  })(), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 14 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 3, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", letterSpacing: "0.08em", marginRight: 3, opacity: 0.7 } }, "MAIN"), TABS_MAIN.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
-    background: tab === t.id ? C2.blue : C2.panel,
-    color: tab === t.id ? "#000" : C2.text,
-    border: `1px solid ${tab === t.id ? C2.blue : C2.border}`,
+  ), /* @__PURE__ */ React.createElement(
+    ParamInput,
+    {
+      label: "p_tight (grey zone)",
+      tip: "A reference probability used for the upper bound analysis.\nRepresents the detection probability in the grey zone\n(data that is technically recoverable but only just).\nMust be below 0.5. Use Auto p_tight to compute\na reasonable value from your other parameters.",
+      value: p_tight,
+      onChange: setP_tight,
+      step: 0.01,
+      min: 0.01,
+      max: 0.49
+    }
+  ), /* @__PURE__ */ React.createElement(Btn, { color: C.teal, active: false, onClick: () => setP_tight(parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4))) }, "Auto p_tight"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 } }, /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "\u03B1(\u03C4) \u2014 Type I",
+      tip: "Probability that a validator incorrectly accepts a block\nwhose data cannot actually be recovered.\nThis is the safety error \u2014 lower is better.",
+      value: stats.alpha.toExponential(3),
+      color: C.blue
+    }
+  ), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "\u03B2(\u03C4,\u0394) \u2014 Type II",
+      tip: "Probability that a validator incorrectly rejects a block\nwhose data is actually recoverable.\nThis is the liveness error \u2014 lower means fewer wasted slots.",
+      value: stats.beta.toExponential(3),
+      color: C.red
+    }
+  ), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "Optimal \u03C4*",
+      tip: "The acceptance threshold that gives the best balance\nbetween safety and liveness errors.\nClick Auto \u03C4* in the parameters above to apply it.",
+      value: `${stats.optTau}  (\u03B5*\u2248${stats.optMaxErr.toExponential(1)})`,
+      color: C.green
+    }
+  ), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "N = r\xB7K",
+      tip: "Total number of chunks the data is split into\nafter erasure coding. Each validator stores\nor samples a small subset of these.",
+      value: N
+    }
+  ), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "Grey zone \u0394/N",
+      tip: "The fraction of all possible availability levels\nthat fall in the ambiguous grey zone \u2014\nrecoverable data that might still be rejected.\nA smaller grey zone means more precise classification.",
+      value: `${((KDN - KN) * 100).toFixed(1)}%`,
+      color: C.purple
+    }
+  ), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "Avg non-empty/epoch",
+      tip: "How many blocks on average appear per epoch.\nBlocks that appear but get incorrectly rejected\nbecome wasted slots.",
+      value: Math.round(T_epoch * f).toLocaleString(),
+      color: C.yellow
+    }
+  )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 3, marginBottom: 14, flexWrap: "wrap" } }, TABS.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
+    background: tab === t.id ? C.blue : C.panel,
+    color: tab === t.id ? "#000" : C.muted,
+    border: `1px solid ${tab === t.id ? C.blue : C.border}`,
     borderRadius: 5,
     padding: "5px 13px",
     cursor: "pointer",
@@ -1086,84 +1023,115 @@ function DACalculator() {
     fontFamily: "monospace",
     fontWeight: tab === t.id ? 700 : 400,
     transition: "all 0.12s"
-  } }, t.label)), /* @__PURE__ */ React.createElement("div", { style: { width: 1, height: 20, background: C2.border, margin: "0 5px" } }), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", letterSpacing: "0.08em", marginRight: 3, opacity: 0.7 } }, "TECHNICAL"), TABS_TECH.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
-    background: tab === t.id ? C2.blue : C2.panel,
-    color: tab === t.id ? "#000" : C2.muted,
-    border: `1px solid ${tab === t.id ? C2.blue : C2.border}`,
-    borderRadius: 5,
-    padding: "5px 13px",
-    cursor: "pointer",
-    fontSize: 11,
-    fontFamily: "monospace",
-    fontWeight: tab === t.id ? 700 : 400,
-    transition: "all 0.12s"
-  } }, t.label)))), /* @__PURE__ */ React.createElement("div", { style: { background: C2.panel, border: `1px solid ${C2.border}`, borderRadius: 10, padding: "18px 14px" } }, /* @__PURE__ */ React.createElement(TabDesc, { id: tab }), tab === "errors" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) vs threshold \u03C4 \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, marginBottom: 10 } }, "K=", K, ", r=", r, ", N=", N, ", S=", S, ", \u0394=", Delta, "\xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "\u03B1(\u03C4)"), " = Type I (false positive at N_A=K) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "\u03B2(\u03C4,\u0394)"), " = Type II (miss at N_A=K+\u0394)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!errSimData, onClick: runErrSim }, errSimRunning ? "Running\u2026" : errSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), errSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setErrSimData(null) }, "\u2715 Clear"), errSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 \xB7 ", nNodes, " draws/\u03C4")), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 380 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: errorDataMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  } }, t.label))), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "18px 14px" } }, /* @__PURE__ */ React.createElement(TabDesc, { id: tab }), tab === "errors" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) vs threshold \u03C4 \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 10 } }, "K=", K, ", r=", r, ", N=", N, ", S=", S, ", \u0394=", Delta, "\xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "\u03B1(\u03C4)"), " = Type I (false positive at N_A=K) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "\u03B2(\u03C4,\u0394)"), " = Type II (miss at N_A=K+\u0394)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Trials/\u03C4:"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: "number",
+      value: simTrials,
+      min: 50,
+      max: 5e3,
+      step: 50,
+      onChange: (e) => setSimTrials(Math.max(50, parseInt(e.target.value) || 200)),
+      style: {
+        background: C.bg,
+        border: `1px solid ${C.border}`,
+        borderRadius: 5,
+        color: C.text,
+        fontFamily: "monospace",
+        fontSize: 12,
+        padding: "3px 7px",
+        width: 80,
+        outline: "none"
+      }
+    }
+  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!errSimData, onClick: runErrSim }, errSimRunning ? "Running\u2026" : errSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), errSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setErrSimData(null) }, "\u2715 Clear"), errSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 from ", simTrials, " hypergeometric draws/\u03C4")), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 380 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: errorDataMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "tau",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "\u03C4", position: "insideBottom", offset: -10, fill: C2.muted, fontSize: 13 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "\u03C4", position: "insideBottom", offset: -10, fill: C.muted, fontSize: 13 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(prob)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 11 }
+      label: { value: "log\u2081\u2080(prob)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `\u03C4=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       x: tau,
-      stroke: C2.green,
+      stroke: C.green,
       strokeDasharray: "5 3",
-      label: { value: `\u03C4=${tau}`, fill: C2.green, fontSize: 10 }
+      label: { value: `\u03C4=${tau}`, fill: C.green, fontSize: 10 }
     }
-  ), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "alpha", name: "\u03B1 theory", stroke: C2.blue, dot: false, strokeWidth: 2, connectNulls: false }), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "beta", name: "\u03B2 theory", stroke: C2.red, dot: false, strokeWidth: 2, connectNulls: false }), errSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "alpha_sim", name: "\u03B1 sim", fill: C2.blue, shape: (p) => {
+  ), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "alpha", name: "\u03B1 theory", stroke: C.blue, dot: false, strokeWidth: 2, connectNulls: false }), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "beta", name: "\u03B2 theory", stroke: C.red, dot: false, strokeWidth: 2, connectNulls: false }), errSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "alpha_sim", name: "\u03B1 sim", fill: C.blue, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.blue, opacity: 0.85 });
-  } }), errSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "beta_sim", name: "\u03B2 sim", fill: C2.red, shape: (p) => {
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.blue, opacity: 0.85 });
+  } }), errSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "beta_sim", name: "\u03B2 sim", fill: C.red, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.red, opacity: 0.85 });
-  } })))), tab === "detect" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Detection probability vs N_A/N"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!simData, onClick: runSimulation }, simRunning ? "Running\u2026" : simData ? "Re-run Simulation" : "\u25B6 Run Simulation"), simData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setSimData(null) }, "\u2715 Clear"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "\u03C4=", tau, " \xB7 S=", S, " \xB7 n=", nNodes, " \xB7 ", simTrials, " repetitions")), simData && /* @__PURE__ */ React.createElement("div", { style: {
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.red, opacity: 0.85 });
+  } })))), tab === "detect" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Detection probability vs N_A/N"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Repetitions:"), /* @__PURE__ */ React.createElement(
+    "input",
+    {
+      type: "number",
+      value: simTrials,
+      min: 1,
+      max: 200,
+      step: 5,
+      onChange: (e) => setSimTrials(Math.max(1, parseInt(e.target.value) || 10)),
+      style: {
+        background: C.bg,
+        border: `1px solid ${C.border}`,
+        borderRadius: 5,
+        color: C.text,
+        fontFamily: "monospace",
+        fontSize: 12,
+        padding: "3px 7px",
+        width: 70,
+        outline: "none"
+      }
+    }
+  )), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!simData, onClick: runSimulation }, simRunning ? "Running\u2026" : simData ? "Re-run Simulation" : "\u25B6 Run Simulation"), simData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setSimData(null) }, "\u2715 Clear"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "\u03C4=", tau, " \xB7 S=", S, " \xB7 n=", nNodes)), simData && /* @__PURE__ */ React.createElement("div", { style: {
     marginBottom: 10,
     padding: "5px 12px",
     borderRadius: 5,
     background: "rgba(63,185,80,0.08)",
-    border: `1px solid ${C2.green}`,
+    border: `1px solid ${C.green}`,
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.green
-  } }, "\u2713 Each point: ", nNodes, " validators \xD7 ", simTrials, " repetitions \u2014 avg count plotted."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 12, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, [
-    { color: C2.blue, sw: 2.5, dash: "none", label: `Theory: n \xD7 P(n_A \u2265 \u03C4 | N_A), n=${nNodes}` },
-    simData && { color: C2.red, dot: true, label: `Simulation: avg detections / ${nNodes} validators (${simTrials} reps)` },
-    { color: C2.red, sw: 1.5, dash: "7 4", label: `K/N = ${KN.toFixed(3)}` },
-    { color: C2.blue, sw: 1.5, dash: "7 4", label: `(K+\u0394)/N = ${KDN.toFixed(3)}` },
+    color: C.green
+  } }, "\u2713 Simulation: ", simTrials, " \xD7 ", nNodes, " validator experiments per point \u2014 avg count plotted. Theory and simulation now share the same Y-axis scale."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 12, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C.muted } }, [
+    { color: C.blue, sw: 2.5, dash: "none", label: `Theory: n \xD7 P(n_A \u2265 \u03C4 | N_A), n=${nNodes}` },
+    simData && { color: C.red, dot: true, label: `Simulation: avg detections / ${nNodes} validators (${simTrials} reps)` },
+    { color: C.red, sw: 1.5, dash: "7 4", label: `K/N = ${KN.toFixed(3)}` },
+    { color: C.blue, sw: 1.5, dash: "7 4", label: `(K+\u0394)/N = ${KDN.toFixed(3)}` },
     { color: "#666", sw: 1, dash: "none", label: "n/2" }
-  ].filter(Boolean).map(({ color, sw, dash, label, dot }) => /* @__PURE__ */ React.createElement("div", { key: label, style: { display: "flex", alignItems: "center", gap: 5 } }, dot ? /* @__PURE__ */ React.createElement("svg", { width: 14, height: 10 }, /* @__PURE__ */ React.createElement("rect", { x: 4, y: 2, width: 6, height: 6, fill: color })) : /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: color, strokeWidth: sw, strokeDasharray: dash })), /* @__PURE__ */ React.createElement("span", null, label)))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 440 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: detectMerged, margin: { left: ML, right: MR, top: 16, bottom: 36 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  ].filter(Boolean).map(({ color, sw, dash, label, dot }) => /* @__PURE__ */ React.createElement("div", { key: label, style: { display: "flex", alignItems: "center", gap: 5 } }, dot ? /* @__PURE__ */ React.createElement("svg", { width: 14, height: 10 }, /* @__PURE__ */ React.createElement("rect", { x: 4, y: 2, width: 6, height: 6, fill: color })) : /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: color, strokeWidth: sw, strokeDasharray: dash })), /* @__PURE__ */ React.createElement("span", null, label)))), /* @__PURE__ */ React.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 440 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: detectMerged, margin: { left: ML, right: MR, top: 16, bottom: 36 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "x",
-      stroke: C2.muted,
+      stroke: C.muted,
       type: "number",
       domain: [0, 1],
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => v.toFixed(2),
-      label: { value: "N_A / N", position: "insideBottom", offset: -18, fill: C2.muted, fontSize: 13 }
+      label: { value: "N_A / N", position: "insideBottom", offset: -18, fill: C.muted, fontSize: 13 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
       domain: [0, nNodes],
-      label: { value: "Count of successes out of n", angle: -90, position: "insideLeft", offset: 10, fill: C2.muted, fontSize: 10 }
+      label: { value: "Count of successes out of n", angle: -90, position: "insideLeft", offset: 10, fill: C.muted, fontSize: 10 }
     }
-  ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => v == null ? void 0 : v.toFixed(3), valFmt: (v) => v == null ? void 0 : v.toFixed(2) }) }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: 0, x2: KN, fill: C2.red, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: KN, x2: KDN, fill: C2.purple, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: KDN, x2: 1, fill: C2.green, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceLine, { x: KN, stroke: C2.red, strokeDasharray: "7 4", strokeWidth: 1.8 }), /* @__PURE__ */ React.createElement(ReferenceLine, { x: KDN, stroke: C2.blue, strokeDasharray: "7 4", strokeWidth: 1.8 }), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => v == null ? void 0 : v.toFixed(3), valFmt: (v) => v == null ? void 0 : v.toFixed(2) }) }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: 0, x2: KN, fill: C.red, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: KN, x2: KDN, fill: C.purple, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceArea, { x1: KDN, x2: 1, fill: C.green, fillOpacity: 0.07, stroke: "none" }), /* @__PURE__ */ React.createElement(ReferenceLine, { x: KN, stroke: C.red, strokeDasharray: "7 4", strokeWidth: 1.8 }), /* @__PURE__ */ React.createElement(ReferenceLine, { x: KDN, stroke: C.blue, strokeDasharray: "7 4", strokeWidth: 1.8 }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       y: nNodes / 2,
@@ -1177,7 +1145,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "theory",
       name: "Theory",
-      stroke: C2.blue,
+      stroke: C.blue,
       dot: false,
       strokeWidth: 2.5,
       connectNulls: true
@@ -1187,11 +1155,11 @@ function DACalculator() {
     {
       dataKey: "sim",
       name: "Simulation",
-      fill: C2.red,
+      fill: C.red,
       shape: (props) => {
         const { cx, cy } = props;
         if (cx == null || cy == null) return null;
-        return /* @__PURE__ */ React.createElement("rect", { x: cx - 3, y: cy - 3, width: 6, height: 6, fill: C2.red, opacity: 0.85 });
+        return /* @__PURE__ */ React.createElement("rect", { x: cx - 3, y: cy - 3, width: 6, height: 6, fill: C.red, opacity: 0.85 });
       }
     }
   ))), /* @__PURE__ */ React.createElement("div", { style: {
@@ -1199,56 +1167,56 @@ function DACalculator() {
     left: `calc(${ML}px + ${KN / 2 * 100}% * (1 - ${ML + MR}px / 100%))`,
     bottom: 62,
     transform: "translateX(-50%)",
-    background: C2.panel,
-    border: `1.5px solid ${C2.red}`,
+    background: C.panel,
+    border: `1.5px solid ${C.red}`,
     borderRadius: 6,
     padding: "5px 10px",
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.red,
+    color: C.red,
     pointerEvents: "none",
     whiteSpace: "nowrap",
     zIndex: 10
-  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is unrecover."), /* @__PURE__ */ React.createElement("div", { style: { color: C2.muted } }, "with prob. \u2265 1\u2212\u03B5")), /* @__PURE__ */ React.createElement("div", { style: {
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is unrecover."), /* @__PURE__ */ React.createElement("div", { style: { color: C.muted } }, "with prob. \u2265 1\u2212\u03B5")), /* @__PURE__ */ React.createElement("div", { style: {
     position: "absolute",
     left: `calc(${ML}px + ${(KN + KDN) / 2 * 100}% * (1 - ${ML + MR}px / 100%))`,
     top: "40%",
     transform: "translateX(-50%)",
-    background: C2.panel,
-    border: `1.5px solid ${C2.purple}`,
+    background: C.panel,
+    border: `1.5px solid ${C.purple}`,
     borderRadius: 6,
     padding: "5px 10px",
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.purple,
+    color: C.purple,
     pointerEvents: "none",
     whiteSpace: "nowrap",
     zIndex: 10
-  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is recover."), /* @__PURE__ */ React.createElement("div", { style: { color: C2.muted } }, "with prob. \u2208 (\u03B5, 1\u2212\u03B5)")), /* @__PURE__ */ React.createElement("div", { style: {
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is recover."), /* @__PURE__ */ React.createElement("div", { style: { color: C.muted } }, "with prob. \u2208 (\u03B5, 1\u2212\u03B5)")), /* @__PURE__ */ React.createElement("div", { style: {
     position: "absolute",
     left: `calc(${ML}px + ${(KDN + 1) / 2 * 100}% * (1 - ${ML + MR}px / 100%))`,
     top: 26,
     transform: "translateX(-50%)",
-    background: C2.panel,
-    border: `1.5px solid ${C2.blue}`,
+    background: C.panel,
+    border: `1.5px solid ${C.blue}`,
     borderRadius: 6,
     padding: "5px 10px",
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.blue,
+    color: C.blue,
     pointerEvents: "none",
     whiteSpace: "nowrap",
     zIndex: 10
-  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is recover."), /* @__PURE__ */ React.createElement("div", { style: { color: C2.muted } }, "with prob. \u2265 1\u2212\u03B5"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u03B1(\u03C4)", value: stats.alpha.toExponential(3), color: C2.red }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u03B2(\u03C4,\u0394)", value: stats.beta.toExponential(3), color: C2.blue }), /* @__PURE__ */ React.createElement(StatCard, { label: "Grey zone \u0394/N", value: `${((KDN - KN) * 100).toFixed(1)}%`, color: C2.purple }), /* @__PURE__ */ React.createElement(StatCard, { label: "Optimal \u03C4*", value: stats.optTau, color: C2.green }))), tab === "multidelta" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) for multiple \u0394 values \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "\u0394 values (comma-separated):"), /* @__PURE__ */ React.createElement(
+  } }, /* @__PURE__ */ React.createElement("div", { style: { fontWeight: 700 } }, "Data is recover."), /* @__PURE__ */ React.createElement("div", { style: { color: C.muted } }, "with prob. \u2265 1\u2212\u03B5"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(StatCard, { label: "\u03B1(\u03C4)", value: stats.alpha.toExponential(3), color: C.red }), /* @__PURE__ */ React.createElement(StatCard, { label: "\u03B2(\u03C4,\u0394)", value: stats.beta.toExponential(3), color: C.blue }), /* @__PURE__ */ React.createElement(StatCard, { label: "Grey zone \u0394/N", value: `${((KDN - KN) * 100).toFixed(1)}%`, color: C.purple }), /* @__PURE__ */ React.createElement(StatCard, { label: "Optimal \u03C4*", value: stats.optTau, color: C.green }))), tab === "multidelta" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) for multiple \u0394 values \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "\u0394 values (comma-separated):"), /* @__PURE__ */ React.createElement(
     "input",
     {
       value: deltaList,
       onChange: (e) => setDeltaList(e.target.value),
       style: {
-        background: C2.bg,
-        border: `1px solid ${C2.border}`,
+        background: C.bg,
+        border: `1px solid ${C.border}`,
         borderRadius: 5,
-        color: C2.text,
+        color: C.text,
         fontFamily: "monospace",
         fontSize: 12,
         padding: "4px 10px",
@@ -1256,31 +1224,31 @@ function DACalculator() {
         outline: "none"
       }
     }
-  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "K=", K, ", r=", r, ", N=", N, ", S=", S)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!mdSimData, onClick: runMdSim }, mdSimRunning ? "Running\u2026" : mdSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), mdSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setMdSimData(null) }, "\u2715 Clear"), mdSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 (", simTrials, " draws/\u03C4)")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C2.blue, strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", null, "\u03B1(\u03C4) \u2014 independent of \u0394")), deltaArr.map((d, i) => /* @__PURE__ */ React.createElement("div", { key: d, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_DELTA_COLORS[i % 5], strokeWidth: 1.8, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", null, "\u03B2(\u03C4, \u0394=", d, ")")))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 400 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: multiDeltaMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "K=", K, ", r=", r, ", N=", N, ", S=", S)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!mdSimData, onClick: runMdSim }, mdSimRunning ? "Running\u2026" : mdSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), mdSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setMdSimData(null) }, "\u2715 Clear"), mdSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 (", simTrials, " draws/\u03C4)")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C.muted } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C.blue, strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", null, "\u03B1(\u03C4) \u2014 independent of \u0394")), deltaArr.map((d, i) => /* @__PURE__ */ React.createElement("div", { key: d, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_DELTA_COLORS[i % 5], strokeWidth: 1.8, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", null, "\u03B2(\u03C4, \u0394=", d, ")")))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 400 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: multiDeltaMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "tau",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "\u03C4", position: "insideBottom", offset: -10, fill: C2.muted, fontSize: 13 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "\u03C4", position: "insideBottom", offset: -10, fill: C.muted, fontSize: 13 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(prob)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 11 }
+      label: { value: "log\u2081\u2080(prob)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `\u03C4=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       x: tau,
-      stroke: C2.green,
+      stroke: C.green,
       strokeDasharray: "5 3",
-      label: { value: `\u03C4=${tau}`, fill: C2.green, fontSize: 10 }
+      label: { value: `\u03C4=${tau}`, fill: C.green, fontSize: 10 }
     }
-  ), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "alpha", name: "\u03B1 theory", stroke: C2.blue, dot: false, strokeWidth: 2.2, connectNulls: false }), deltaArr.map((d, i) => /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(Line, { type: "monotone", dataKey: "alpha", name: "\u03B1 theory", stroke: C.blue, dot: false, strokeWidth: 2.2, connectNulls: false }), deltaArr.map((d, i) => /* @__PURE__ */ React.createElement(
     Line,
     {
       key: `tl_${d}`,
@@ -1293,10 +1261,10 @@ function DACalculator() {
       strokeDasharray: "5 2",
       connectNulls: false
     }
-  )), mdSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "alpha_sim", name: "\u03B1 sim", fill: C2.blue, shape: (p) => {
+  )), mdSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "alpha_sim", name: "\u03B1 sim", fill: C.blue, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.blue, opacity: 0.85 });
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.blue, opacity: 0.85 });
   } }), mdSimData && deltaArr.map((d, i) => /* @__PURE__ */ React.createElement(
     Scatter,
     {
@@ -1310,16 +1278,16 @@ function DACalculator() {
         return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: MULTI_DELTA_COLORS[i % 5], opacity: 0.85 });
       }
     }
-  ))))), tab === "sweep" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Optimal \u03C4*, \u0394* and N_A(1/2)/N vs error bound \u03B5 \u2014 multiple S values"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "S values (comma-separated):"), /* @__PURE__ */ React.createElement(
+  ))))), tab === "sweep" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Optimal \u03C4*, \u0394* and N_A(1/2)/N vs error bound \u03B5 \u2014 multiple S values"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "S values (comma-separated):"), /* @__PURE__ */ React.createElement(
     "input",
     {
       value: sweepSList,
       onChange: (e) => setSweepSList(e.target.value),
       style: {
-        background: C2.bg,
-        border: `1px solid ${C2.border}`,
+        background: C.bg,
+        border: `1px solid ${C.border}`,
         borderRadius: 5,
-        color: C2.text,
+        color: C.text,
         fontFamily: "monospace",
         fontSize: 12,
         padding: "4px 10px",
@@ -1327,33 +1295,33 @@ function DACalculator() {
         outline: "none"
       }
     }
-  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "K=", K, ", r=", r, ", N=", N)), (() => {
+  ), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "K=", K, ", r=", r, ", N=", N)), (() => {
     const epsMax = 1 - Math.pow(3 / 4, 1 / NB);
     return /* @__PURE__ */ React.createElement("div", { style: {
       marginBottom: 14,
       padding: "7px 12px",
       borderRadius: 6,
       background: "rgba(210,153,34,0.08)",
-      border: `1px solid ${C2.yellow}`,
+      border: `1px solid ${C.yellow}`,
       fontSize: 11,
       fontFamily: "monospace",
-      color: C2.yellow
-    } }, "\u26A0 For N_B=", NB, " blobs, \u03B5 must satisfy \u03B5 < 1\u2212(3/4)^(1/N_B) \u2248 ", epsMax.toExponential(3), " to keep network bounds decreasing with n. \xA0Current \u03B5=", epsilon, " is ", epsilon < epsMax ? /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "\u2713 valid") : /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "\u2717 too large \u2014 reduce \u03B5 or decrease N_B"), ".");
-  })(), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, sweepSArr.map((sv, i) => /* @__PURE__ */ React.createElement("div", { key: sv, style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_S_COLORS[i % 4], strokeWidth: 2, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", { style: { color: MULTI_S_COLORS[i % 4] } }, "N_A(1/2)/N, S=", sv)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_S_COLORS[i % 4], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: MULTI_S_COLORS[i % 4] } }, "(K+\u0394*)/N, S=", sv))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Optimal \u03C4* vs \u03B5"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 280 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 20, right: 10, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+      color: C.yellow
+    } }, "\u26A0 For N_B=", NB, " blobs, \u03B5 must satisfy \u03B5 < 1\u2212(3/4)^(1/N_B) \u2248 ", epsMax.toExponential(3), " to keep network bounds decreasing with n. \xA0Current \u03B5=", epsilon, " is ", epsilon < epsMax ? /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "\u2713 valid") : /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "\u2717 too large \u2014 reduce \u03B5 or decrease N_B"), ".");
+  })(), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C.muted } }, sweepSArr.map((sv, i) => /* @__PURE__ */ React.createElement("div", { key: sv, style: { display: "flex", alignItems: "center", gap: 10 } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_S_COLORS[i % 4], strokeWidth: 2, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", { style: { color: MULTI_S_COLORS[i % 4] } }, "N_A(1/2)/N, S=", sv)), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: MULTI_S_COLORS[i % 4], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: MULTI_S_COLORS[i % 4] } }, "(K+\u0394*)/N, S=", sv))))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Optimal \u03C4* vs \u03B5"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 280 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 20, right: 10, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "log10eps",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C2.muted, fontSize: 12 }
+      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "\u03C4*", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 12 }
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "\u03C4*", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `\u03B5=10^(${v})`, valFmt: (v) => v == null ? void 0 : v.toFixed(0) }) }), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 10, fontFamily: "monospace" } }), sweepSArr.map((sv, i) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1367,21 +1335,21 @@ function DACalculator() {
       strokeWidth: 1.8,
       connectNulls: false
     }
-  ))))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Minimal \u0394* vs \u03B5"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 280 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 30, right: 10, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  ))))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Minimal \u0394* vs \u03B5"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 280 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 30, right: 10, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "log10eps",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C2.muted, fontSize: 12 }
+      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "\u0394*", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 12 }
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "\u0394*", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `\u03B5=10^(${v})`, valFmt: (v) => v == null ? void 0 : v.toFixed(0) }) }), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 10, fontFamily: "monospace" } }), sweepSArr.map((sv, i) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1395,31 +1363,31 @@ function DACalculator() {
       strokeWidth: 1.8,
       connectNulls: false
     }
-  )))))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${C2.border}`, paddingTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Combined: N_A(1/2)/N ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.6 } }, "(dashed)"), " and (K+\u0394*)/N ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.6 } }, "(solid)"), " vs \u03B5 \xA0\xB7\xA0 red line = K/N = 1/r = ", (K / N).toFixed(3)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 10, opacity: 0.7 } }, "N_A(1/2)/N: min fraction where a single node detects recoverability with prob \u2265 1/2 \xA0\xB7\xA0 (K+\u0394*)/N: fraction above which recoverability is certified with prob \u2265 1\u2212\u03B5 \xA0\xB7\xA0 Grey zone = region between the two curves"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 30, right: 20, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  )))))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${C.border}`, paddingTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Combined: N_A(1/2)/N ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.6 } }, "(dashed)"), " and (K+\u0394*)/N ", /* @__PURE__ */ React.createElement("span", { style: { opacity: 0.6 } }, "(solid)"), " vs \u03B5 \xA0\xB7\xA0 red line = K/N = 1/r = ", (K / N).toFixed(3)), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 10, opacity: 0.7 } }, "N_A(1/2)/N: min fraction where a single node detects recoverability with prob \u2265 1/2 \xA0\xB7\xA0 (K+\u0394*)/N: fraction above which recoverability is certified with prob \u2265 1\u2212\u03B5 \xA0\xB7\xA0 Grey zone = region between the two curves"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: sweepData, margin: { left: 30, right: 20, top: 8, bottom: 30 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "log10eps",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C2.muted, fontSize: 12 }
+      label: { value: "\u03B5", position: "insideBottom", offset: -18, fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       domain: [K / N - 0.01, 1],
       tickFormatter: (v) => v.toFixed(2),
-      label: { value: "N_A / N", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 11 }
+      label: { value: "N_A / N", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `\u03B5=10^(${v})`, valFmt: (v) => v == null ? void 0 : v.toFixed(4) }) }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       y: K / N,
-      stroke: C2.red,
+      stroke: C.red,
       strokeWidth: 1.5,
-      label: { value: `K/N = ${(K / N).toFixed(3)}`, position: "insideRight", fill: C2.red, fontSize: 9 }
+      label: { value: `K/N = ${(K / N).toFixed(3)}`, position: "insideRight", fill: C.red, fontSize: 9 }
     }
   ), sweepSArr.map((sv, i) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1446,33 +1414,33 @@ function DACalculator() {
       strokeWidth: 1.8,
       connectNulls: false
     }
-  )))))), tab === "network" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Network-level error bounds vs validator count n \u2014 multi-N_B"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, marginBottom: 10 } }, "\u03B5=", epsilon, " \xA0\xB7\xA0 Two panels matching Python output. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "Left"), ": P(maj. accepts valid block | data unrecover.) = 2\u207F\xB7\u03B5^(N_B\xB7\u2308n/2\u2309) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "Right"), ": P(maj. rejects invalid block | data recover.) = 2\u207F\xB7[1\u2212(1\u2212\u03B5)^N_B]^\u2308n/2\u2309"), (() => {
+  )))))), tab === "network" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Network-level error bounds vs validator count n \u2014 multi-N_B"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 10 } }, "\u03B5=", epsilon, " \xA0\xB7\xA0 Two panels matching Python output. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Left"), ": P(maj. accepts valid block | data unrecover.) = 2\u207F\xB7\u03B5^(N_B\xB7\u2308n/2\u2309) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "Right"), ": P(maj. rejects invalid block | data recover.) = 2\u207F\xB7[1\u2212(1\u2212\u03B5)^N_B]^\u2308n/2\u2309"), (() => {
     const epsMax = 1 - Math.pow(3 / 4, 1 / NB);
     return epsilon >= epsMax ? /* @__PURE__ */ React.createElement("div", { style: {
       marginBottom: 10,
       padding: "6px 12px",
       borderRadius: 6,
       background: "rgba(248,81,73,0.08)",
-      border: `1px solid ${C2.red}`,
+      border: `1px solid ${C.red}`,
       fontSize: 11,
       fontFamily: "monospace",
-      color: C2.red
+      color: C.red
     } }, "\u26A0 \u03B5=", epsilon, " \u2265 1\u2212(3/4)^(1/N_B) \u2248 ", epsMax.toExponential(3), " for N_B=", NB, ". Network bounds will NOT decrease with n \u2014 reduce \u03B5 or N_B.") : null;
-  })(), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!netSimData, onClick: runNetSim }, netSimRunning ? "Running\u2026" : netSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), netSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setNetSimData(null) }, "\u2715 Clear"), netSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.green, fontFamily: "monospace" } }, "\u2713 Squares = simulated P(majority wrong) \u2014 should sit at or below theory bound")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, NB_VALS.map((nb, i) => /* @__PURE__ */ React.createElement("div", { key: nb, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: NB_COLORS[i], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: NB_COLORS[i] } }, "N_B = ", nb)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(block valid for maj. | data ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "unrecover."), ") = 2\u207F\xB7\u03B5^(N_B\xB7\u2308n/2\u2309)"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 360 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: networkMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  })(), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!netSimData, onClick: runNetSim }, netSimRunning ? "Running\u2026" : netSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), netSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setNetSimData(null) }, "\u2715 Clear"), netSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = simulated P(majority wrong) \u2014 should sit at or below theory bound")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 14, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C.muted } }, NB_VALS.map((nb, i) => /* @__PURE__ */ React.createElement("div", { key: nb, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: NB_COLORS[i], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: NB_COLORS[i] } }, "N_B = ", nb)))), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(block valid for maj. | data ", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "unrecover."), ") = 2\u207F\xB7\u03B5^(N_B\xB7\u2308n/2\u2309)"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 360 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: networkMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(bound)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(bound)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(1)})` }) }), NB_VALS.map((nb, i) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1499,21 +1467,21 @@ function DACalculator() {
         return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: NB_COLORS[i], opacity: 0.85 });
       }
     }
-  )), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } })))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(block invalid for maj. | data ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "recover."), ") = 2\u207F\xB7[1\u2212(1\u2212\u03B5)^N_B]^\u2308n/2\u2309"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 360 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: networkMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } })))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(block invalid for maj. | data ", /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "recover."), ") = 2\u207F\xB7[1\u2212(1\u2212\u03B5)^N_B]^\u2308n/2\u2309"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 360 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: networkMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(bound)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(bound)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(1)})` }) }), NB_VALS.map((nb, i) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1543,38 +1511,38 @@ function DACalculator() {
   )), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } }))))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 16,
     padding: "10px 14px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 7,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontFamily: "monospace",
     fontSize: 11,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C2.text, marginBottom: 6, fontWeight: 700 } }, "Model B: p = \u03B5^N_B with \u03B5=", epsilon), NB_VALS.map((nb) => {
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C.text, marginBottom: 6, fontWeight: 700 } }, "Model B: p = \u03B5^N_B with \u03B5=", epsilon), NB_VALS.map((nb) => {
     const log10p = nb * Math.log10(epsilon);
-    return /* @__PURE__ */ React.createElement("div", { key: nb, style: { marginBottom: 2 } }, "N_B=", String(nb).padStart(4, " "), ":\xA0 log\u2081\u2080(p) = ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, log10p.toFixed(0)), "\xA0 (p = 10^", log10p.toFixed(0), ")");
-  }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 6, color: C2.yellow, fontSize: 10 } }, "\u2713 Note: \u03B5=", epsilon, ' used throughout (Python script had a typo printing "1e-5" while computing with 1e-4).'))), tab === "wasted" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Average wasted slots per epoch vs n \u2014 three regimes"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, marginBottom: 10 } }, "\u03B5=", epsilon, ", N_B=", NB, ", T=", T_epoch.toLocaleString(), ", f\u2248", f.toFixed(4), "\xA0\xB7\xA0 Tf = ", Math.round(T_epoch * f).toLocaleString(), " avg non-empty slots/epoch"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 10, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C2.red, strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", null, "Code 2 \u2014 Basic: T\xB7f\xB72\u207F\xB7(1\u2212(1\u2212\u03B5)^N_B)^\u2308n/2\u2309")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C2.blue, strokeWidth: 2, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", null, "Code 3 \u2014 Tight upper: T\xB7f\xB7(4p(1\u2212p))^(n/2), p_tight=", p_tight, " < 0.5")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C2.green, strokeWidth: 2, strokeDasharray: "3 2" })), /* @__PURE__ */ React.createElement("span", null, "Code 4 \u2014 Lower bound: T\xB7f\xB7(1\u2212exp(\u2212n\xB7D(q\u2016p))), p_inv=", p_inv, " > 0.5"))), p_tight >= 0.5 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8, padding: "5px 10px", borderRadius: 5, background: "rgba(248,81,73,0.08)", border: `1px solid ${C2.red}`, fontSize: 11, fontFamily: "monospace", color: C2.red } }, "\u26A0 p_tight=", p_tight, " \u2265 0.5 \u2014 Code 3 tight bound requires p < 0.5. Use Auto p_tight button."), p_inv <= 0.5 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8, padding: "5px 10px", borderRadius: 5, background: "rgba(248,81,73,0.08)", border: `1px solid ${C2.red}`, fontSize: 11, fontFamily: "monospace", color: C2.red } }, "\u26A0 p_inv=", p_inv, " \u2264 0.5 \u2014 Code 4 lower bound requires p > 0.5."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!wastedSimData, onClick: runWastedSim }, wastedSimRunning ? "Running\u2026" : wastedSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), wastedSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setWastedSimData(null) }, "\u2715 Clear"), wastedSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.green, fontFamily: "monospace" } }, "\u2713 Squares = simulated wasted slots \u2014 should sit at or below Code2/3 bounds, at or above Code4")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 6, opacity: 0.8 } }, "Log\u2081\u2080 scale. Simulation uses Bernoulli(p) majority vote \xD7 T\xB7f for each code."), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 420 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: wastedMerged, margin: { left: 34, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    return /* @__PURE__ */ React.createElement("div", { key: nb, style: { marginBottom: 2 } }, "N_B=", String(nb).padStart(4, " "), ":\xA0 log\u2081\u2080(p) = ", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, log10p.toFixed(0)), "\xA0 (p = 10^", log10p.toFixed(0), ")");
+  }), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 6, color: C.yellow, fontSize: 10 } }, "\u2713 Note: \u03B5=", epsilon, ' used throughout (Python script had a typo printing "1e-5" while computing with 1e-4).'))), tab === "wasted" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Average wasted slots per epoch vs n \u2014 three regimes"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 10 } }, "\u03B5=", epsilon, ", N_B=", NB, ", T=", T_epoch.toLocaleString(), ", f\u2248", f.toFixed(4), "\xA0\xB7\xA0 Tf = ", Math.round(T_epoch * f).toLocaleString(), " avg non-empty slots/epoch"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 18, marginBottom: 10, flexWrap: "wrap", fontSize: 11, fontFamily: "monospace", color: C.muted } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C.red, strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", null, "Code 2 \u2014 Basic: T\xB7f\xB72\u207F\xB7(1\u2212(1\u2212\u03B5)^N_B)^\u2308n/2\u2309")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C.blue, strokeWidth: 2, strokeDasharray: "5 2" })), /* @__PURE__ */ React.createElement("span", null, "Code 3 \u2014 Tight upper: T\xB7f\xB7(4p(1\u2212p))^(n/2), p_tight=", p_tight, " < 0.5")), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: C.green, strokeWidth: 2, strokeDasharray: "3 2" })), /* @__PURE__ */ React.createElement("span", null, "Code 4 \u2014 Lower bound: T\xB7f\xB7(1\u2212exp(\u2212n\xB7D(q\u2016p))), p_inv=", p_inv, " > 0.5"))), p_tight >= 0.5 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8, padding: "5px 10px", borderRadius: 5, background: "rgba(248,81,73,0.08)", border: `1px solid ${C.red}`, fontSize: 11, fontFamily: "monospace", color: C.red } }, "\u26A0 p_tight=", p_tight, " \u2265 0.5 \u2014 Code 3 tight bound requires p < 0.5. Use Auto p_tight button."), p_inv <= 0.5 && /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 8, padding: "5px 10px", borderRadius: 5, background: "rgba(248,81,73,0.08)", border: `1px solid ${C.red}`, fontSize: 11, fontFamily: "monospace", color: C.red } }, "\u26A0 p_inv=", p_inv, " \u2264 0.5 \u2014 Code 4 lower bound requires p > 0.5."), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!wastedSimData, onClick: runWastedSim }, wastedSimRunning ? "Running\u2026" : wastedSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), wastedSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setWastedSimData(null) }, "\u2715 Clear"), wastedSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = simulated wasted slots \u2014 should sit at or below Code2/3 bounds, at or above Code4")), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 6, opacity: 0.8 } }, "Log\u2081\u2080 scale. Simulation uses Bernoulli(p) majority vote \xD7 T\xB7f for each code."), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 420 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: wastedMerged, margin: { left: 34, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -10, fill: C2.muted, fontSize: 12 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -10, fill: C.muted, fontSize: 12 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(wasted slots/epoch)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 9 }
+      label: { value: "log\u2081\u2080(wasted slots/epoch)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 9 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       y: Math.log10(T_epoch * f),
-      stroke: C2.yellow,
+      stroke: C.yellow,
       strokeDasharray: "5 3",
-      label: { value: `Tf=${Math.round(T_epoch * f).toLocaleString()}`, position: "insideRight", fill: C2.yellow, fontSize: 10 }
+      label: { value: `Tf=${Math.round(T_epoch * f).toLocaleString()}`, position: "insideRight", fill: C.yellow, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     Line,
@@ -1582,7 +1550,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_wasted",
       name: "Code 2 \u2014 Basic upper",
-      stroke: C2.red,
+      stroke: C.red,
       dot: false,
       strokeWidth: 2,
       connectNulls: false
@@ -1593,7 +1561,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_tight",
       name: `Code 3 \u2014 Tight upper (p=${p_tight})`,
-      stroke: C2.blue,
+      stroke: C.blue,
       dot: false,
       strokeWidth: 2,
       strokeDasharray: "5 2",
@@ -1605,57 +1573,57 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_lower",
       name: `Code 4 \u2014 Lower bound (p=${p_inv})`,
-      stroke: C2.green,
+      stroke: C.green,
       dot: false,
       strokeWidth: 2,
       strokeDasharray: "3 2",
       connectNulls: false
     }
-  ), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_wasted_sim", name: "Code 2 sim", fill: C2.red, shape: (p) => {
+  ), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_wasted_sim", name: "Code 2 sim", fill: C.red, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.red, opacity: 0.85 });
-  } }), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_tight_sim", name: "Code 3 sim", fill: C2.blue, shape: (p) => {
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.red, opacity: 0.85 });
+  } }), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_tight_sim", name: "Code 3 sim", fill: C.blue, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.blue, opacity: 0.85 });
-  } }), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_lower_sim", name: "Code 4 sim", fill: C2.green, shape: (p) => {
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.blue, opacity: 0.85 });
+  } }), wastedSimData && /* @__PURE__ */ React.createElement(Scatter, { dataKey: "log10_lower_sim", name: "Code 4 sim", fill: C.green, shape: (p) => {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
-    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.green, opacity: 0.85 });
+    return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.green, opacity: 0.85 });
   } }))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 10,
     padding: "8px 12px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 7,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontFamily: "monospace",
     fontSize: 10,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.yellow } }, "Code 3 p_tight"), ': Python hardcodes p = (1\u2212(1\u2212\u03B5)^N) + 0.1. Use "Auto p_tight" button to match this exactly (p = ', parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4)), "). \xA0The +0.1 offset moves p away from the (1\u2212(1\u2212\u03B5)^N_B) boundary. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.yellow } }, "Code 4 p_inv"), ": Python hardcodes p = 0.7. Adjust p_inv parameter to match your scenario.")), tab === "chernoff" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Chernoff bounds \u2014 P(majority accepts bad block), both regimes"), (p_tight >= 0.5 || p_inv <= 0.5) && /* @__PURE__ */ React.createElement("div", { style: {
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.yellow } }, "Code 3 p_tight"), ': Python hardcodes p = (1\u2212(1\u2212\u03B5)^N) + 0.1. Use "Auto p_tight" button to match this exactly (p = ', parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4)), "). \xA0The +0.1 offset moves p away from the (1\u2212(1\u2212\u03B5)^N_B) boundary. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.yellow } }, "Code 4 p_inv"), ": Python hardcodes p = 0.7. Adjust p_inv parameter to match your scenario.")), tab === "chernoff" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Chernoff bounds \u2014 P(majority accepts bad block), both regimes"), (p_tight >= 0.5 || p_inv <= 0.5) && /* @__PURE__ */ React.createElement("div", { style: {
     marginBottom: 10,
     padding: "5px 10px",
     borderRadius: 5,
     background: "rgba(210,153,34,0.08)",
-    border: `1px solid ${C2.yellow}`,
+    border: `1px solid ${C.yellow}`,
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.yellow
-  } }, "\u26A0 ", p_tight >= 0.5 ? `p_tight=${p_tight} must be < 0.5 for Code 3. ` : "", p_inv <= 0.5 ? `p_inv=${p_inv} must be > 0.5 for Code 4.` : ""), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!chernSimData, onClick: runChernSim }, chernSimRunning ? "Running\u2026" : chernSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), chernSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setChernSimData(null) }, "\u2715 Clear"), chernSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.green, fontFamily: "monospace" } }, "\u2713 Teal/orange squares = exact simulated P(maj. wrong) \u2014 below Code3 bound (left), above Code4 bound (right)")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 4, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "Code 3"), " \u2014 Tight ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "upper"), " bound (p_tight=", p_tight, " < 0.5)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, textAlign: "center", opacity: 0.7 } }, "P(maj. accepts) \u2264 (4p(1\u2212p))^(n/2) \xA0\xB7\xA0 log\u2081\u2080 scale \xA0\xB7\xA0 grey zone"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: chernMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    color: C.yellow
+  } }, "\u26A0 ", p_tight >= 0.5 ? `p_tight=${p_tight} must be < 0.5 for Code 3. ` : "", p_inv <= 0.5 ? `p_inv=${p_inv} must be > 0.5 for Code 4.` : ""), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!chernSimData, onClick: runChernSim }, chernSimRunning ? "Running\u2026" : chernSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), chernSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setChernSimData(null) }, "\u2715 Clear"), chernSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Teal/orange squares = exact simulated P(maj. wrong) \u2014 below Code3 bound (left), above Code4 bound (right)")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 4, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Code 3"), " \u2014 Tight ", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "upper"), " bound (p_tight=", p_tight, " < 0.5)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, textAlign: "center", opacity: 0.7 } }, "P(maj. accepts) \u2264 (4p(1\u2212p))^(n/2) \xA0\xB7\xA0 log\u2081\u2080 scale \xA0\xB7\xA0 grey zone"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: chernMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(upper bound)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(upper bound)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), /* @__PURE__ */ React.createElement(
     Line,
@@ -1663,7 +1631,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_tight",
       name: `Code 3 bound (p=${p_tight})`,
-      stroke: C2.blue,
+      stroke: C.blue,
       dot: false,
       strokeWidth: 2,
       connectNulls: false
@@ -1673,37 +1641,37 @@ function DACalculator() {
     {
       dataKey: "sim_tight",
       name: "Exact sim",
-      fill: C2.teal,
+      fill: C.teal,
       shape: (p) => {
         const { cx, cy } = p;
         if (!cx || !cy) return null;
-        return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.teal, opacity: 0.9 });
+        return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.teal, opacity: 0.9 });
       }
     }
-  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 4, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "Code 4"), " \u2014 Chernoff ", /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "lower"), " bound (p_inv=", p_inv, " > 0.5)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, textAlign: "center", opacity: 0.7 } }, "P(maj. accepts) \u2265 1\u2212exp(\u2212n\xB7KL(q\u2016p)) \xA0\xB7\xA0 linear scale \xA0\xB7\xA0 below red line"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: chernMerged, margin: { left: 20, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 4, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "Code 4"), " \u2014 Chernoff ", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "lower"), " bound (p_inv=", p_inv, " > 0.5)"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, textAlign: "center", opacity: 0.7 } }, "P(maj. accepts) \u2265 1\u2212exp(\u2212n\xB7KL(q\u2016p)) \xA0\xB7\xA0 linear scale \xA0\xB7\xA0 below red line"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: chernMerged, margin: { left: 20, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
       domain: [0, 1],
       tickFormatter: (v) => v.toFixed(2),
-      label: { value: "P(majority accepts bad block)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 9 }
+      label: { value: "P(majority accepts bad block)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 9 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => v == null ? void 0 : v.toFixed(5) }) }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       y: 0.5,
-      stroke: C2.yellow,
+      stroke: C.yellow,
       strokeDasharray: "5 3",
-      label: { value: "0.5", position: "insideRight", fill: C2.yellow, fontSize: 10 }
+      label: { value: "0.5", position: "insideRight", fill: C.yellow, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     Line,
@@ -1711,7 +1679,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "lower_bound",
       name: `Code 4 bound (p=${p_inv})`,
-      stroke: C2.red,
+      stroke: C.red,
       dot: false,
       strokeWidth: 2,
       connectNulls: false
@@ -1721,37 +1689,37 @@ function DACalculator() {
     {
       dataKey: "sim_lower",
       name: "Exact sim",
-      fill: C2.orange,
+      fill: C.orange,
       shape: (p) => {
         const { cx, cy } = p;
         if (!cx || !cy) return null;
-        return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C2.orange, opacity: 0.9 });
+        return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.orange, opacity: 0.9 });
       }
     }
   ))))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 12,
     padding: "8px 12px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 7,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontFamily: "monospace",
     fontSize: 10,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "Code 3"), ": (4p(1\u2212p))^(n/2) = exp(\u2212n\xB7KL(1/2\u2016p)) \u2014 tight Chernoff upper bound for grey zone (p < 0.5). Python: p = (1\u2212(1\u2212\u03B5)^N)+0.1 \u2248 ", parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4)), ' for current \u03B5,NB. Use "Auto p_tight" to match.'), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "Code 4"), ": 1\u2212exp(\u2212n\xB7KL(q\u2016p)), q=(\u2308n/2\u2309\u22121)/n \u2014 Chernoff lower bound below red line (p > 0.5). Python: p=0.7. Set p_inv accordingly."), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, color: C2.yellow } }, "\u2713 Split into two panels to match Python's two separate plt.scatter() calls. Code 3 on log scale (values decay to ~10\u207B\u2078 at n=100). Code 4 on linear scale (grows toward 1)."))), tab === "median" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain analysis \u2014 probability of invalid block adoption & median time"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, marginBottom: 14 } }, "\u03B5=", epsilon, ", f\u2248", f.toFixed(4), " \xA0\xB7\xA0 SPY=31,536,000 (365 days, matching Python) \xA0\xB7\xA0 NB=1 (single-blob blockchain view)"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(invalid block accepted by maj.) = f\xB72\u207F\xB7\u03B5^\u2308n/2\u2309 \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "y1 = f\xB72\u207F\xB7\u03B5^\u2308n/2\u2309 \u2014 slot probability \xD7 network acceptance bound"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: blockchainData, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Code 3"), ": (4p(1\u2212p))^(n/2) = exp(\u2212n\xB7KL(1/2\u2016p)) \u2014 tight Chernoff upper bound for grey zone (p < 0.5). Python: p = (1\u2212(1\u2212\u03B5)^N)+0.1 \u2248 ", parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4)), ' for current \u03B5,NB. Use "Auto p_tight" to match.'), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "Code 4"), ": 1\u2212exp(\u2212n\xB7KL(q\u2016p)), q=(\u2308n/2\u2309\u22121)/n \u2014 Chernoff lower bound below red line (p > 0.5). Python: p=0.7. Set p_inv accordingly."), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, color: C.yellow } }, "\u2713 Split into two panels to match Python's two separate plt.scatter() calls. Code 3 on log scale (values decay to ~10\u207B\u2078 at n=100). Code 4 on linear scale (grows toward 1)."))), tab === "median" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain analysis \u2014 probability of invalid block adoption & median time"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 14 } }, "\u03B5=", epsilon, ", f\u2248", f.toFixed(4), " \xA0\xB7\xA0 SPY=31,536,000 (365 days, matching Python) \xA0\xB7\xA0 NB=1 (single-blob blockchain view)"), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "P(invalid block accepted by maj.) = f\xB72\u207F\xB7\u03B5^\u2308n/2\u2309 \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "y1 = f\xB72\u207F\xB7\u03B5^\u2308n/2\u2309 \u2014 slot probability \xD7 network acceptance bound"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: blockchainData, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(prob.)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(prob.)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(1)})` }) }), /* @__PURE__ */ React.createElement(
     Line,
@@ -1759,34 +1727,34 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_y1",
       name: "P(invalid accepted)",
-      stroke: C2.red,
+      stroke: C.red,
       dot: false,
       strokeWidth: 2,
       connectNulls: false
     }
-  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Median time T\u2081/\u2082 to first invalid block (years) \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "y2 = \u2308ln(2)\xB7(2^(\u2212n)\xB7\u03B5^(\u2212\u2308n/2\u2309) \u2212 f)/f\u2309 / SPY \xA0\xB7\xA0 corrected from previous (\u2212f term added)"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: blockchainData, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+  )))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 6, textAlign: "center" } }, "Median time T\u2081/\u2082 to first invalid block (years) \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "y2 = \u2308ln(2)\xB7(2^(\u2212n)\xB7\u03B5^(\u2212\u2308n/2\u2309) \u2212 f)/f\u2309 / SPY \xA0\xB7\xA0 corrected from previous (\u2212f term added)"), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(LineChart, { data: blockchainData, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "n",
-      stroke: C2.muted,
-      tick: { fontSize: 11, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 11 }
+      stroke: C.muted,
+      tick: { fontSize: 11, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "n (validators)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 11 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(years)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(years)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `n=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(1)}) yrs` }) }), /* @__PURE__ */ React.createElement(
     ReferenceLine,
     {
       y: Math.log10(267e8),
-      stroke: C2.yellow,
+      stroke: C.yellow,
       strokeDasharray: "5 3",
-      label: { value: "Age of Universe", position: "insideRight", fill: C2.yellow, fontSize: 10 }
+      label: { value: "Age of Universe", position: "insideRight", fill: C.yellow, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     Line,
@@ -1794,7 +1762,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "log10_y2",
       name: "Median time T\u2081/\u2082",
-      stroke: C2.blue,
+      stroke: C.blue,
       dot: false,
       strokeWidth: 2,
       connectNulls: false
@@ -1802,23 +1770,23 @@ function DACalculator() {
   ))))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 14,
     padding: "10px 14px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 7,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontFamily: "monospace",
     fontSize: 11,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C2.text, marginBottom: 5, fontWeight: 700 } }, "Formula notes (matching Python Code 1)"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, "y1 = f \xB7 2\u207F \xB7 \u03B5^\u2308n/2\u2309 \xA0\xB7\xA0 upper bound on prob. invalid block adopted per slot"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, "y2 = \u2308 ln(2) \xB7 (2^(\u2212n) \xB7 \u03B5^(\u2212\u2308n/2\u2309) \u2212 f) / f \u2309 / SPY \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "corrected"), " vs. previous version which used ln(2)\xB72^(\u2212n)\xB7\u03B5^(\u2212\u2308n/2\u2309)/f/SPY (missing \u2212f)"), /* @__PURE__ */ React.createElement("div", { style: { color: C2.yellow, marginTop: 4, fontSize: 10 } }, "SPY = 31,536,000 s (365 days exactly, matching Python). Previous version used 365.25 days \u2014 negligible but now consistent."))), tab === "builder" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Block builder \u2014 hitting time \u03C4\u2090\u2080\u209A\u2089\u2096\u2089: blobs to inspect before N_B are accepted"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, marginBottom: 12 } }, "\u03C4\u2090\u2080\u209A\u2089\u2096\u2089 = min{T : P(\u03C4\u2090\u2080\u209A \u2264 T) \u2265 q} \xA0\xB7\xA0 Approx: \u03C4 \u2248 (N_B + z_q\xB7\u221AN_B) / p \xA0\xB7\xA0 z\u2080\u2089\u2089=2.3263, z\u2080\u2089\u2089\u2089=3.0902"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14, marginBottom: 14, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "Confidence q:"), [0.9, 0.95, 0.99, 0.999].map((q) => /* @__PURE__ */ React.createElement("button", { key: q, onClick: () => setQ_conf(q), style: {
-    background: q_conf === q ? C2.blue : "transparent",
-    color: q_conf === q ? "#000" : C2.blue,
-    border: `1px solid ${C2.blue}`,
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C.text, marginBottom: 5, fontWeight: 700 } }, "Formula notes (matching Python Code 1)"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, "y1 = f \xB7 2\u207F \xB7 \u03B5^\u2308n/2\u2309 \xA0\xB7\xA0 upper bound on prob. invalid block adopted per slot"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 3 } }, "y2 = \u2308 ln(2) \xB7 (2^(\u2212n) \xB7 \u03B5^(\u2212\u2308n/2\u2309) \u2212 f) / f \u2309 / SPY \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "corrected"), " vs. previous version which used ln(2)\xB72^(\u2212n)\xB7\u03B5^(\u2212\u2308n/2\u2309)/f/SPY (missing \u2212f)"), /* @__PURE__ */ React.createElement("div", { style: { color: C.yellow, marginTop: 4, fontSize: 10 } }, "SPY = 31,536,000 s (365 days exactly, matching Python). Previous version used 365.25 days \u2014 negligible but now consistent."))), tab === "builder" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Block builder \u2014 hitting time \u03C4\u2090\u2080\u209A\u2089\u2096\u2089: blobs to inspect before N_B are accepted"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 12 } }, "\u03C4\u2090\u2080\u209A\u2089\u2096\u2089 = min{T : P(\u03C4\u2090\u2080\u209A \u2264 T) \u2265 q} \xA0\xB7\xA0 Approx: \u03C4 \u2248 (N_B + z_q\xB7\u221AN_B) / p \xA0\xB7\xA0 z\u2080\u2089\u2089=2.3263, z\u2080\u2089\u2089\u2089=3.0902"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 14, marginBottom: 14, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Confidence q:"), [0.9, 0.95, 0.99, 0.999].map((q) => /* @__PURE__ */ React.createElement("button", { key: q, onClick: () => setQ_conf(q), style: {
+    background: q_conf === q ? C.blue : "transparent",
+    color: q_conf === q ? "#000" : C.blue,
+    border: `1px solid ${C.blue}`,
     borderRadius: 5,
     padding: "4px 12px",
     cursor: "pointer",
     fontSize: 11,
     fontFamily: "monospace",
     fontWeight: q_conf === q ? 700 : 400
-  } }, q)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "z_q = ", zQuantile(q_conf).toFixed(4)), /* @__PURE__ */ React.createElement("div", { style: { height: 18, width: 1, background: C2.border } }), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace" } }, "Trials:"), /* @__PURE__ */ React.createElement(
+  } }, q)), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "z_q = ", zQuantile(q_conf).toFixed(4)), /* @__PURE__ */ React.createElement("div", { style: { height: 18, width: 1, background: C.border } }), /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Trials:"), /* @__PURE__ */ React.createElement(
     "input",
     {
       type: "number",
@@ -1828,10 +1796,10 @@ function DACalculator() {
       step: 20,
       onChange: (e) => setBSimTrials(Math.max(20, parseInt(e.target.value) || 100)),
       style: {
-        background: C2.bg,
-        border: `1px solid ${C2.border}`,
+        background: C.bg,
+        border: `1px solid ${C.border}`,
         borderRadius: 5,
-        color: C2.text,
+        color: C.text,
         fontFamily: "monospace",
         fontSize: 12,
         padding: "3px 7px",
@@ -1839,30 +1807,30 @@ function DACalculator() {
         outline: "none"
       }
     }
-  ), /* @__PURE__ */ React.createElement(Btn, { color: C2.green, active: !!builderSimData, onClick: runBuilderSim }, bSimRunning ? "Running\u2026" : builderSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), builderSimData && /* @__PURE__ */ React.createElement(Btn, { color: C2.red, active: false, onClick: () => setBuilderSimData(null) }, "\u2715 Clear")), builderSimData && /* @__PURE__ */ React.createElement("div", { style: {
+  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!builderSimData, onClick: runBuilderSim }, bSimRunning ? "Running\u2026" : builderSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), builderSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setBuilderSimData(null) }, "\u2715 Clear")), builderSimData && /* @__PURE__ */ React.createElement("div", { style: {
     marginBottom: 10,
     padding: "5px 12px",
     borderRadius: 5,
     background: "rgba(63,185,80,0.08)",
-    border: `1px solid ${C2.green}`,
+    border: `1px solid ${C.green}`,
     fontSize: 11,
     fontFamily: "monospace",
-    color: C2.green
-  } }, "\u2713 Simulation complete (", bSimTrials, " trials/point) \u2014 scatter points overlay theory lines. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.yellow } }, "Unrecoverable panel: simulation shown only for \u03B5=10\u207B\xB9 (larger \u03B5 too slow in browser).")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.red } }, "Unrecoverable"), " (p = \u03B5) \u2014 \u03C4\u2090\u2080\u209A\u2089 vs N_B \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "data is unrecoverable \u2192 P(n_A\u2265\u03C4|N_A) \u2264 \u03B5 \u2192 each blob accepted w/ prob p=\u03B5"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, marginBottom: 8, flexWrap: "wrap", justifyContent: "center", fontSize: 10, fontFamily: "monospace", color: C2.muted } }, EPS_VALS.map((eps, ki) => /* @__PURE__ */ React.createElement("div", { key: ki, style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: EPS_COLS[ki], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: EPS_COLS[ki] } }, "\u03B5=", EPS_LBLS[ki])))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    color: C.green
+  } }, "\u2713 Simulation complete (", bSimTrials, " trials/point) \u2014 scatter points overlay theory lines. \xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.yellow } }, "Unrecoverable panel: simulation shown only for \u03B5=10\u207B\xB9 (larger \u03B5 too slow in browser).")), /* @__PURE__ */ React.createElement("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 } }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "Unrecoverable"), " (p = \u03B5) \u2014 \u03C4\u2090\u2080\u209A\u2089 vs N_B \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "data is unrecoverable \u2192 P(n_A\u2265\u03C4|N_A) \u2264 \u03B5 \u2192 each blob accepted w/ prob p=\u03B5"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, marginBottom: 8, flexWrap: "wrap", justifyContent: "center", fontSize: 10, fontFamily: "monospace", color: C.muted } }, EPS_VALS.map((eps, ki) => /* @__PURE__ */ React.createElement("div", { key: ki, style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: EPS_COLS[ki], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: EPS_COLS[ki] } }, "\u03B5=", EPS_LBLS[ki])))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 22, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "NB",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 10 }
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(\u03C4_NB,q)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(\u03C4_NB,q)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `N_B=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), EPS_VALS.map((_, ki) => /* @__PURE__ */ React.createElement(
     Line,
@@ -1891,27 +1859,27 @@ function DACalculator() {
   ), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 10, fontFamily: "monospace" } }))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 6,
     padding: "5px 10px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 5,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontSize: 10,
     fontFamily: "monospace",
-    color: C2.muted
-  } }, "\u03C4 \u2248 N_B/\u03B5 + z_q\xB7\u221AN_B/\u03B5 \xA0\xB7\xA0 dominant term N_B/\u03B5 grows linearly in N_B \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.yellow } }, "top curve = \u03B5=10\u207B\u2074"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "Recoverable"), " (p = 1\u2212\u03B5) \u2014 \u03C4\u2090\u2080\u209A\u2089 vs N_B \xA0\xB7\xA0 linear scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "data is recoverable \u2192 P(n_A\u2265\u03C4|N_A) \u2265 1\u2212\u03B5 \u2192 each blob accepted w/ prob p=1\u2212\u03B5"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, marginBottom: 8, flexWrap: "wrap", justifyContent: "center", fontSize: 10, fontFamily: "monospace", color: C2.muted } }, EPS_VALS.map((eps, ki) => /* @__PURE__ */ React.createElement("div", { key: ki, style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: EPS_COLS[ki], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: EPS_COLS[ki] } }, "p=1\u2212", EPS_LBLS[ki]))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: C2.muted, strokeWidth: 1.5, strokeDasharray: "4 2" })), /* @__PURE__ */ React.createElement("span", null, "\u03C4=N_B (lower bound)"))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 30, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    color: C.muted
+  } }, "\u03C4 \u2248 N_B/\u03B5 + z_q\xB7\u221AN_B/\u03B5 \xA0\xB7\xA0 dominant term N_B/\u03B5 grows linearly in N_B \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.yellow } }, "top curve = \u03B5=10\u207B\u2074"))), /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "Recoverable"), " (p = 1\u2212\u03B5) \u2014 \u03C4\u2090\u2080\u209A\u2089 vs N_B \xA0\xB7\xA0 linear scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 8, opacity: 0.7, textAlign: "center" } }, "data is recoverable \u2192 P(n_A\u2265\u03C4|N_A) \u2265 1\u2212\u03B5 \u2192 each blob accepted w/ prob p=1\u2212\u03B5"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 12, marginBottom: 8, flexWrap: "wrap", justifyContent: "center", fontSize: 10, fontFamily: "monospace", color: C.muted } }, EPS_VALS.map((eps, ki) => /* @__PURE__ */ React.createElement("div", { key: ki, style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: EPS_COLS[ki], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: EPS_COLS[ki] } }, "p=1\u2212", EPS_LBLS[ki]))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ React.createElement("svg", { width: 22, height: 8 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 4, x2: 22, y2: 4, stroke: C.muted, strokeWidth: 1.5, strokeDasharray: "4 2" })), /* @__PURE__ */ React.createElement("span", null, "\u03C4=N_B (lower bound)"))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 340 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 30, right: 10, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "NB",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 10 }
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => v >= 1e3 ? `${(v / 1e3).toFixed(1)}k` : v.toFixed(0),
-      label: { value: "\u03C4_{N_B,q} (blobs to inspect)", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 9 }
+      label: { value: "\u03C4_{N_B,q} (blobs to inspect)", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 9 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `N_B=${v}`, valFmt: (v) => v == null ? void 0 : v.toFixed(0) }) }), /* @__PURE__ */ React.createElement(
     Line,
@@ -1919,7 +1887,7 @@ function DACalculator() {
       type: "monotone",
       dataKey: "NB",
       name: "\u03C4 = N_B (ideal)",
-      stroke: C2.muted,
+      stroke: C.muted,
       dot: false,
       strokeWidth: 1.5,
       strokeDasharray: "4 2",
@@ -1953,27 +1921,27 @@ function DACalculator() {
   )), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 10, fontFamily: "monospace" } }))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 6,
     padding: "5px 10px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 5,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontSize: 10,
     fontFamily: "monospace",
-    color: C2.muted
-  } }, "\u03C4 \u2248 N_B/(1\u2212\u03B5) + z_q\xB7\u221AN_B/(1\u2212\u03B5) \u2248 N_B + z_q\xB7\u221AN_B for small \u03B5 \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "all curves converge near \u03C4 = N_B")))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${C2.border}`, paddingTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C2.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.purple } }, "Grey zone"), " (K+1 \u2264 N_A < K+\u0394) \u2014 fixed p \u2208 {0.2, 0.3, 0.5, 0.7} \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C2.muted, fontFamily: "monospace", marginBottom: 10, opacity: 0.7, textAlign: "center" } }, "P(n_A \u2265 \u03C4 | N_A) \u2208 (\u03B5, 1\u2212\u03B5) \xA0\xB7\xA0 \u03C4\u2090\u2080\u209A\u2089(1\u2212\u03B5) < \u03C4\u2090\u2080\u209A\u2089(p) < \u03C4\u2090\u2080\u209A\u2089(\u03B5)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 10, flexWrap: "wrap", justifyContent: "center", fontSize: 11, fontFamily: "monospace", color: C2.muted } }, PGREY_VALS.map((p, pi) => /* @__PURE__ */ React.createElement("div", { key: pi, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: PGREY_COLS[pi], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: PGREY_COLS[pi] } }, "p = ", p)))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 320 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 22, right: 20, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C2.border }), /* @__PURE__ */ React.createElement(
+    color: C.muted
+  } }, "\u03C4 \u2248 N_B/(1\u2212\u03B5) + z_q\xB7\u221AN_B/(1\u2212\u03B5) \u2248 N_B + z_q\xB7\u221AN_B for small \u03B5 \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "all curves converge near \u03C4 = N_B")))), /* @__PURE__ */ React.createElement("div", { style: { borderTop: `1px solid ${C.border}`, paddingTop: 16 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", marginBottom: 5, textAlign: "center" } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.purple } }, "Grey zone"), " (K+1 \u2264 N_A < K+\u0394) \u2014 fixed p \u2208 {0.2, 0.3, 0.5, 0.7} \xA0\xB7\xA0 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, color: C.muted, fontFamily: "monospace", marginBottom: 10, opacity: 0.7, textAlign: "center" } }, "P(n_A \u2265 \u03C4 | N_A) \u2208 (\u03B5, 1\u2212\u03B5) \xA0\xB7\xA0 \u03C4\u2090\u2080\u209A\u2089(1\u2212\u03B5) < \u03C4\u2090\u2080\u209A\u2089(p) < \u03C4\u2090\u2080\u209A\u2089(\u03B5)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 16, marginBottom: 10, flexWrap: "wrap", justifyContent: "center", fontSize: 11, fontFamily: "monospace", color: C.muted } }, PGREY_VALS.map((p, pi) => /* @__PURE__ */ React.createElement("div", { key: pi, style: { display: "flex", alignItems: "center", gap: 5 } }, /* @__PURE__ */ React.createElement("svg", { width: 26, height: 10 }, /* @__PURE__ */ React.createElement("line", { x1: 0, y1: 5, x2: 26, y2: 5, stroke: PGREY_COLS[pi], strokeWidth: 2 })), /* @__PURE__ */ React.createElement("span", { style: { color: PGREY_COLS[pi] } }, "p = ", p)))), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 320 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: builderMerged, margin: { left: 22, right: 20, top: 8, bottom: 28 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "NB",
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
-      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C2.muted, fontSize: 10 }
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
+      label: { value: "N_B (blobs per block)", position: "insideBottom", offset: -14, fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(
     YAxis,
     {
-      stroke: C2.muted,
-      tick: { fontSize: 10, fill: C2.muted, fontFamily: "monospace" },
+      stroke: C.muted,
+      tick: { fontSize: 10, fill: C.muted, fontFamily: "monospace" },
       tickFormatter: (v) => `10^${v.toFixed(0)}`,
-      label: { value: "log\u2081\u2080(\u03C4_{N_B,q})", angle: -90, position: "insideLeft", fill: C2.muted, fontSize: 10 }
+      label: { value: "log\u2081\u2080(\u03C4_{N_B,q})", angle: -90, position: "insideLeft", fill: C.muted, fontSize: 10 }
     }
   ), /* @__PURE__ */ React.createElement(Tooltip, { content: /* @__PURE__ */ React.createElement(CustomTT, { labelFmt: (v) => `N_B=${v}`, valFmt: (v) => `10^(${v == null ? void 0 : v.toFixed(2)})` }) }), /* @__PURE__ */ React.createElement(Legend, { wrapperStyle: { fontSize: 11, fontFamily: "monospace" } }), PGREY_VALS.map((_, pi) => /* @__PURE__ */ React.createElement(
     Line,
@@ -2003,27 +1971,25 @@ function DACalculator() {
   ))))), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 16,
     padding: "12px 16px",
-    background: C2.bg,
+    background: C.bg,
     borderRadius: 8,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontFamily: "monospace",
     fontSize: 11,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C2.text, marginBottom: 8, fontWeight: 700 } }, "Negative-binomial hitting time \u03C4_NB,q"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "PMF:"), "\xA0P(\u03C4\u2090\u2080\u209A=t) = C(t\u22121, N_B\u22121) \xB7 p^N_B \xB7 (1\u2212p)^(t\u2212N_B), t = N_B, N_B+1, \u2026"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.green } }, "q-quantile:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 = min{T \u2265 N_B : \u03A3 P(\u03C4\u2090\u2080\u209A=t) \u2265 q}"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.yellow } }, "Approximation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 \u2248 (N_B + z_q\xB7\u221AN_B) / p \xA0(accurate for N_B \u2265 10)"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.purple } }, "z_q values:"), "\xA0z\u2080\u2089\u2080=1.2816, z\u2080\u2089\u2085=1.6449, z\u2080\u2089\u2089=2.3263, z\u2080\u2089\u2089\u2089=3.0902"), /* @__PURE__ */ React.createElement("div", { style: {
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("div", { style: { color: C.text, marginBottom: 8, fontWeight: 700 } }, "Negative-binomial hitting time \u03C4_NB,q"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "PMF:"), "\xA0P(\u03C4\u2090\u2080\u209A=t) = C(t\u22121, N_B\u22121) \xB7 p^N_B \xB7 (1\u2212p)^(t\u2212N_B), t = N_B, N_B+1, \u2026"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, "q-quantile:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 = min{T \u2265 N_B : \u03A3 P(\u03C4\u2090\u2080\u209A=t) \u2265 q}"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.yellow } }, "Approximation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 \u2248 (N_B + z_q\xB7\u221AN_B) / p \xA0(accurate for N_B \u2265 10)"), /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 5 } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.purple } }, "z_q values:"), "\xA0z\u2080\u2089\u2080=1.2816, z\u2080\u2089\u2085=1.6449, z\u2080\u2089\u2089=2.3263, z\u2080\u2089\u2089\u2089=3.0902"), /* @__PURE__ */ React.createElement("div", { style: {
     marginTop: 8,
     padding: "6px 10px",
-    background: C2.panel,
+    background: C.panel,
     borderRadius: 5,
-    border: `1px solid ${C2.border}`,
+    border: `1px solid ${C.border}`,
     fontSize: 10,
-    color: C2.muted
-  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C2.blue } }, "Interpretation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 is the number of blobs the builder must inspect to fill a block with N_B accepted blobs, with confidence q. For unrecoverable data (p=\u03B5), \u03C4 \u2248 N_B/\u03B5 \u2014 the builder wastes \u22481/\u03B5 attempts per accepted blob. For recoverable data (p\u22481), \u03C4 \u2248 N_B \u2014 almost no waste. Current \u03B5=", epsilon, ": \u03C4 \u2248 N_B/\u03B5 = ", (1 / epsilon).toFixed(0), "\xB7N_B (unrecoverable), \u03C4 \u2248 N_B (recoverable).")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, fontSize: 10, color: C2.muted, fontFamily: "monospace", textAlign: "center", opacity: 0.45 } }, "DA SAMPLING ANALYSIS \xB7 HYPERGEOMETRIC MODEL \xB7 N=", N, " COLUMNS \xB7 K+1 RECOVERY THRESHOLD"));
+    color: C.muted
+  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Interpretation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 is the number of blobs the builder must inspect to fill a block with N_B accepted blobs, with confidence q. For unrecoverable data (p=\u03B5), \u03C4 \u2248 N_B/\u03B5 \u2014 the builder wastes \u22481/\u03B5 attempts per accepted blob. For recoverable data (p\u22481), \u03C4 \u2248 N_B \u2014 almost no waste. Current \u03B5=", epsilon, ": \u03C4 \u2248 N_B/\u03B5 = ", (1 / epsilon).toFixed(0), "\xB7N_B (unrecoverable), \u03C4 \u2248 N_B (recoverable).")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, fontSize: 10, color: C.muted, fontFamily: "monospace", textAlign: "center", opacity: 0.45 } }, "DA SAMPLING ANALYSIS \xB7 HYPERGEOMETRIC MODEL \xB7 N=", N, " COLUMNS \xB7 K+1 RECOVERY THRESHOLD"));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ React.createElement(DACalculator, null));
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(React.createElement(DACalculator));
-</script>
+  </script>
 </body>
 </html>
