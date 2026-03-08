@@ -6,7 +6,7 @@
   <title>DA Sampling Calculator</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; }
+    html, body { background: #0d1117; color: #e6edf3; font-family: 'Segoe UI', system-ui, sans-serif; transition: background 0.2s; }
     input[type=number]::-webkit-inner-spin-button,
     input[type=number]::-webkit-outer-spin-button { opacity: 1; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -236,21 +236,17 @@ function simMajority(n, p, trials) {
   }
   return count / trials;
 }
-const C = {
-  bg: "#0d1117",
-  panel: "#161b22",
-  panel2: "#1c2128",
-  border: "#30363d",
-  blue: "#58a6ff",
-  red: "#f85149",
-  green: "#3fb950",
-  yellow: "#d29922",
-  purple: "#bc8cff",
-  orange: "#e07b39",
-  teal: "#39d0c8",
-  text: "#e6edf3",
-  muted: "#8b949e"
+const C_DARK = {
+  bg: "#0d1117", panel: "#161b22", panel2: "#1c2128", border: "#30363d",
+  blue: "#58a6ff", red: "#f85149", green: "#3fb950", yellow: "#d29922",
+  purple: "#bc8cff", orange: "#e07b39", teal: "#39d0c8", text: "#e6edf3", muted: "#8b949e"
 };
+const C_LIGHT = {
+  bg: "#f0f4f8", panel: "#ffffff", panel2: "#e8eef4", border: "#c8d6e5",
+  blue: "#1565c0", red: "#c62828", green: "#2e7d32", yellow: "#e65100",
+  purple: "#6a1b9a", orange: "#bf360c", teal: "#00695c", text: "#1a1f2e", muted: "#546e7a"
+};
+const C = C_DARK;
 const MULTI_DELTA_COLORS = [C.blue, C.red, C.green, C.yellow, C.purple];
 const MULTI_S_COLORS = [C.blue, C.red, C.green, C.yellow];
 const TAB_DESC = {
@@ -416,19 +412,24 @@ function CustomTT({ active, payload, label, labelFmt, valFmt }) {
     padding: "7px 11px"
   } }, /* @__PURE__ */ React.createElement("div", { style: { color: C.muted, marginBottom: 3 } }, "x: ", labelFmt ? labelFmt(label) : label), payload.map((p, i) => /* @__PURE__ */ React.createElement("div", { key: i, style: { color: p.color || C.text } }, p.name, ": ", valFmt ? valFmt(p.value) : typeof p.value === "number" ? p.value.toPrecision(4) : p.value)));
 }
-const TABS = [
-  { id: "errors", label: "\u03B1 & \u03B2 Curves" },
+const TABS_MAIN = [
   { id: "detect", label: "Detection Prob." },
+  { id: "median", label: "Blockchain" },
+  { id: "wasted", label: "Wasted Slots" }
+];
+const TABS_TECH = [
+  { id: "errors", label: "\u03B1 & \u03B2 Curves" },
   { id: "multidelta", label: "Multi-\u0394 Overlay" },
   { id: "sweep", label: "\u03C4* vs \u03B5 Sweep" },
   { id: "network", label: "Network Bounds" },
-  { id: "wasted", label: "Wasted Slots" },
   { id: "chernoff", label: "Chernoff Bound" },
-  { id: "median", label: "Blockchain" },
   { id: "builder", label: "Block Builder" }
 ];
+const TABS = [...TABS_MAIN, ...TABS_TECH];
 function DACalculator() {
-  const [K, setK] = useState(1024);
+  const [N_input, setN_input] = useState(2048);
+  const [darkMode, setDarkMode] = useState(true);
+  const [showTech, setShowTech] = useState(false);
   const [r, setR] = useState(2);
   const [S, setS] = useState(20);
   const [tau, setTau] = useState(13);
@@ -439,12 +440,11 @@ function DACalculator() {
   const [NB, setNB] = useState(1024);
   const [T_epoch, setT_epoch] = useState(388800);
   const [p_inv, setP_inv] = useState(0.6);
-  const [p_tight, setP_tight] = useState(0.2);
   const [deltaList, setDeltaList] = useState("1,10,100,500");
   const [sweepSList, setSweepSList] = useState("10,20,50,100");
   const [simData, setSimData] = useState(null);
   const [simRunning, setSimRunning] = useState(false);
-  const [simTrials, setSimTrials] = useState(200);
+  const [simTrials, setSimTrials] = useState(10);
   const [q_conf, setQ_conf] = useState(0.99);
   const [bSimTrials, setBSimTrials] = useState(100);
   const [builderSimData, setBuilderSimData] = useState(null);
@@ -459,8 +459,16 @@ function DACalculator() {
   const [wastedSimRunning, setWastedSimRunning] = useState(false);
   const [chernSimData, setChernSimData] = useState(null);
   const [chernSimRunning, setChernSimRunning] = useState(false);
-  const [tab, setTab] = useState("errors");
-  const N = r * K;
+  const [tab, setTab] = useState("detect");
+  const N = N_input - (N_input % r) || r;
+  const K = Math.floor(N / r);
+  React.useEffect(() => {
+    document.body.style.background = darkMode ? "#0d1117" : "#f0f4f8";
+    document.body.style.color = darkMode ? "#e6edf3" : "#1a1f2e";
+  }, [darkMode]);
+  if (!showTech && ["errors","multidelta","sweep","network","chernoff","builder"].includes(tab)) { setTimeout(() => setTab("detect"), 0); }
+  const p_tight = parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4));
+  const C = darkMode ? C_DARK : C_LIGHT;
   const lf = useMemo(() => makeLogFact(Math.max(N, 500) + 20), [N]);
   const stats = useMemo(() => {
     const a = pDetect(N, K, S, tau, lf);
@@ -493,7 +501,7 @@ function DACalculator() {
       const result = Array.from({ length: steps + 1 }, (_, i) => {
         const NA = Math.round(i / steps * N);
         let totalHits = 0;
-        for (let rep = 0; rep < simTrials; rep++) {
+        for (let rep = 0; rep < nNodes; rep++) {
           for (let v = 0; v < nNodes; v++) {
             if (sampleHypergeometric(N, NA, S) >= tau) totalHits++;
           }
@@ -838,25 +846,39 @@ function DACalculator() {
   const KN = K / N;
   const KDN = Math.min((K + Delta) / N, 1);
   const ML = 55, MR = 20;
-  return /* @__PURE__ */ React.createElement("div", { style: { background: C.bg, minHeight: "100vh", color: C.text, padding: "20px 18px" } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: "0.18em", color: C.muted, fontFamily: "monospace", marginBottom: 5 } }, "DATA AVAILABILITY SAMPLING \u2014 PARAMETRIC CALCULATOR"), /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 21, fontWeight: 700, color: C.text, letterSpacing: "-0.02em" } }, "DA Sampling Analysis"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 3, fontSize: 11, color: C.muted } }, "N = r\xB7K = ", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue, fontFamily: "monospace" } }, N), "\xA0\xB7\xA0 K/N = ", /* @__PURE__ */ React.createElement("span", { style: { color: C.green, fontFamily: "monospace" } }, (K / N).toFixed(3)), "\xA0\xB7\xA0 Recoverable if N_A \u2265 ", /* @__PURE__ */ React.createElement("span", { style: { color: C.green, fontFamily: "monospace" } }, K + 1))), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", marginBottom: 16 } }, /* @__PURE__ */ React.createElement(SecHead, null, "DA Sampling Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
+  return /* @__PURE__ */ React.createElement("div", { style: { background: C.bg, minHeight: "100vh", color: C.text, padding: "20px 18px" } }, /* @__PURE__ */ React.createElement("div", { style: { marginBottom: 22 } }, /* @__PURE__ */ React.createElement("div", { style: { fontSize: 10, letterSpacing: "0.18em", color: C.muted, fontFamily: "monospace", marginBottom: 5 } }, "DATA AVAILABILITY SAMPLING \u2014 PARAMETRIC CALCULATOR"), /* @__PURE__ */ React.createElement("h1", { style: { margin: 0, fontSize: 21, fontWeight: 700, color: C.text, letterSpacing: "-0.02em" } }, "DA Sampling Calculator"), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 4, fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "N\u00A0=\u00A0r\xB7K\u00A0=\u00A0", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, N), "\u00A0\xB7\u00A0 K/N\u00A0=\u00A0", /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, (K/N).toFixed(3)), "\u00A0\xB7\u00A0 Recoverable if N_A\u00A0\u2265\u00A0", /* @__PURE__ */ React.createElement("span", { style: { color: C.green } }, K + 1)),  /* @__PURE__ */ React.createElement("button", { onClick: () => setDarkMode((d) => !d), style: { position: "fixed", top: 16, right: 18, background: "transparent", border: `1px solid ${C.border}`, borderRadius: 6, padding: "5px 11px", cursor: "pointer", fontSize: 11, color: C.muted, fontFamily: "monospace", zIndex: 1e3, transition: "all 0.15s" } }, darkMode ? "\u2600 Light" : "\u25D7 Dark"), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "16px 20px", marginBottom: 16 } }, /* @__PURE__ */ React.createElement(SecHead, null, "DA Sampling Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
     ParamInput,
     {
-      label: "K",
-      tip: "Number of chunks needed to reconstruct the original data.\nAny K out of the total N chunks are sufficient.\nA higher K/N ratio means the network stores less redundancy\nbut makes it harder to tell available from unavailable data.",
-      value: K,
-      onChange: setK,
-      min: 1
+      label: "N (total chunks)",
+      tip: "Total number of chunks after erasure coding.\nK = N/r is calculated automatically.\nLarger N gives finer sampling granularity.",
+      value: N_input,
+      onChange: (v) => setN_input(Math.max(2, Math.round(v))),
+      step: 1,
+      min: 2
     }
   ), /* @__PURE__ */ React.createElement(
     ParamInput,
     {
       label: "r",
-      tip: "How many times the data is expanded through erasure coding.\nTotal chunks N = r \xD7 K.\nHigher redundancy makes it easier to detect\nwhen chunks are being withheld,\nbut requires more storage across the network.",
+      tip: "How many times the data is expanded through erasure coding.\nK = N/r is the recovery threshold.\nHigher redundancy makes it easier to detect\nwhen chunks are being withheld,\nbut requires more storage across the network.",
       value: r,
       onChange: setR,
       min: 1,
       max: 16
     }
+  ), /* @__PURE__ */ React.createElement(
+    "div",
+    { style: { display: "flex", flexDirection: "column", gap: 3 } },
+    /* @__PURE__ */ React.createElement(
+      "label",
+      { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", letterSpacing: "0.04em", display: "flex", alignItems: "center", gap: 2 } },
+      "K = N/r"
+    ),
+    /* @__PURE__ */ React.createElement(
+      "div",
+      { style: { background: C.bg, border: `1px solid ${C.border}`, borderRadius: 5, color: C.blue, fontFamily: "monospace", fontSize: 12, padding: "4px 8px", width: 108, minHeight: 28, display: "flex", alignItems: "center" } },
+      K
+    )
   ), /* @__PURE__ */ React.createElement(
     ParamInput,
     {
@@ -898,13 +920,7 @@ function DACalculator() {
       min: 1e-10,
       max: 1
     }
-  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: false, onClick: () => setTau(stats.optTau) }, "Auto \u03C4* = ", stats.optTau), (() => {
-    const opt = findOptimalDelta(N, K, S, epsilon, lf);
-    return opt ? /* @__PURE__ */ React.createElement(Btn, { color: C.purple, active: false, onClick: () => {
-      setDelta(opt.delta);
-      setTau(opt.tau);
-    } }, "Auto \u0394*(\u03B5) = ", opt.delta, " \xA0\u03C4=", opt.tau) : /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.red, fontFamily: "monospace" } }, "No \u0394*(\u03B5) solution for S=", S);
-  })()), /* @__PURE__ */ React.createElement("div", { style: { height: 1, background: C.border, margin: "14px 0" } }), /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain / Network Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
+  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: false, onClick: () => setTau(stats.optTau) }, "Auto \u03C4*(\u0394=", Delta, ") = ", stats.optTau)), /* @__PURE__ */ React.createElement("div", { style: { height: 1, background: C.border, margin: "14px 0" } }), /* @__PURE__ */ React.createElement(SecHead, null, "Blockchain / Network Parameters"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 14, alignItems: "flex-end" } }, /* @__PURE__ */ React.createElement(
     ParamInput,
     {
       label: "n (nodes)",
@@ -955,17 +971,11 @@ function DACalculator() {
       max: 0.99
     }
   ), /* @__PURE__ */ React.createElement(
-    ParamInput,
-    {
-      label: "p_tight (grey zone)",
-      tip: "A reference probability used for the upper bound analysis.\nRepresents the detection probability in the grey zone\n(data that is technically recoverable but only just).\nMust be below 0.5. Use Auto p_tight to compute\na reasonable value from your other parameters.",
-      value: p_tight,
-      onChange: setP_tight,
-      step: 0.01,
-      min: 0.01,
-      max: 0.49
-    }
-  ), /* @__PURE__ */ React.createElement(Btn, { color: C.teal, active: false, onClick: () => setP_tight(parseFloat(Math.min(0.499, 1 - Math.pow(1 - epsilon, NB) + 0.1).toFixed(4))) }, "Auto p_tight"))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 } }, /* @__PURE__ */ React.createElement(
+    "div",
+    { style: { display: "flex", flexDirection: "column", gap: 3 } },
+    /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace", letterSpacing: "0.04em" } }, "p_tight (auto)"),
+    /* @__PURE__ */ React.createElement("div", { style: { background: C.bg, border: `1px solid ${C.border}`, borderRadius: 5, color: C.teal, fontFamily: "monospace", fontSize: 12, padding: "4px 8px", width: 108, minHeight: 28, display: "flex", alignItems: "center" } }, p_tight)
+  ))), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 } }, /* @__PURE__ */ React.createElement(
     StatCard,
     {
       label: "\u03B1(\u03C4) \u2014 Type I",
@@ -985,16 +995,9 @@ function DACalculator() {
     StatCard,
     {
       label: "Optimal \u03C4*",
-      tip: "The acceptance threshold that gives the best balance\nbetween safety and liveness errors.\nClick Auto \u03C4* in the parameters above to apply it.",
-      value: `${stats.optTau}  (\u03B5*\u2248${stats.optMaxErr.toExponential(1)})`,
+      tip: "Best threshold for the CURRENT \u0394.\nFor the globally optimal (\u0394*, \u03C4*) pair that minimises both errors simultaneously, see Optimal \u0394*(\u03B5) card.",
+      value: `\u03C4*=${stats.optTau}  (\u0394=${Delta}, \u03B5*\u2248${stats.optMaxErr.toExponential(1)})`,
       color: C.green
-    }
-  ), /* @__PURE__ */ React.createElement(
-    StatCard,
-    {
-      label: "N = r\xB7K",
-      tip: "Total number of chunks the data is split into\nafter erasure coding. Each validator stores\nor samples a small subset of these.",
-      value: N
     }
   ), /* @__PURE__ */ React.createElement(
     StatCard,
@@ -1004,47 +1007,69 @@ function DACalculator() {
       value: `${((KDN - KN) * 100).toFixed(1)}%`,
       color: C.purple
     }
+  ), (() => {
+    const optD = findOptimalDelta(N, K, S, epsilon, lf);
+    return /* @__PURE__ */ React.createElement(StatCard, {
+      label: "Optimal \u0394*(\u03B5)",
+      tip: "Smallest \u0394 where both errors are bounded by \u03B5.\nClick Auto \u0394*(\u03B5) to apply.",
+      value: optD ? `${optD.delta}  (\u03C4=${optD.tau})` : "\u2014",
+      color: C.teal
+    });
+  })(), /* @__PURE__ */ React.createElement(
+    StatCard,
+    {
+      label: "Avg wasted slots/epoch",
+      tip: "Upper bound on the expected number of wasted slots per epoch.\nFormula (Code 2): W = T\u00b7f\u00b7 2\u207f \u00b7 (1\u2212(1\u2212\u03b5)^N_B)^\u2308n/2\u2309\n\nT\u00b7f = avg non-empty slots per epoch (only these can be wasted).\n2\u207f\u00b7(...)^\u2308n/2\u2309 = probability that a majority of n validators wrongly reject a recoverable block.\nSo W = (non-empty slots) \u00d7 P(majority wrongly rejects).\n\nA smaller W is better. W drops quickly as n (validators) increases.",
+      value: (() => {
+        const half = Math.ceil(nNodes / 2);
+        const fac = 1 - Math.pow(1 - epsilon, NB);
+        const w = T_epoch * f * Math.pow(2, nNodes) * Math.pow(fac > 0 ? fac : 1e-300, half);
+        return isFinite(w) && w > 0 ? (w < 0.01 ? w.toExponential(2) : w.toFixed(2)) : "\u22480";
+      })(),
+      color: C.yellow
+    }
   ), /* @__PURE__ */ React.createElement(
     StatCard,
     {
-      label: "Avg non-empty/epoch",
-      tip: "How many blocks on average appear per epoch.\nBlocks that appear but get incorrectly rejected\nbecome wasted slots.",
-      value: Math.round(T_epoch * f).toLocaleString(),
-      color: C.yellow
+      label: "Wasted / non-empty",
+      tip: "Ratio of expected wasted slots to expected non-empty slots per epoch.\nFormula: W / (T\u00b7f) = 2\u207f \u00b7 (1\u2212(1\u2212\u03b5)^N_B)^\u2308n/2\u2309\n\nThis is the per-block probability that a majority wrongly rejects a recoverable block.\nIt is independent of f and T \u2014 it only depends on n, \u03b5, and N_B.\n\nA small ratio (e.g. < 1%) means the protocol wastes fewer than 1 in 100 valid blocks.\nThis ratio should be kept well below \u03b5 in a well-configured system.",
+      value: (() => {
+        const half = Math.ceil(nNodes / 2);
+        const fac = 1 - Math.pow(1 - epsilon, NB);
+        const ratio = Math.pow(2, nNodes) * Math.pow(fac > 0 ? fac : 1e-300, half);
+        return isFinite(ratio) && ratio > 0 ? ratio.toExponential(2) : "\u22480";
+      })(),
+      color: C.orange
     }
-  )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", gap: 3, marginBottom: 14, flexWrap: "wrap" } }, TABS.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
-    background: tab === t.id ? C.blue : C.panel,
-    color: tab === t.id ? "#000" : C.muted,
-    border: `1px solid ${tab === t.id ? C.blue : C.border}`,
-    borderRadius: 5,
-    padding: "5px 13px",
-    cursor: "pointer",
-    fontSize: 11,
-    fontFamily: "monospace",
-    fontWeight: tab === t.id ? 700 : 400,
-    transition: "all 0.12s"
-  } }, t.label))), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "18px 14px" } }, /* @__PURE__ */ React.createElement(TabDesc, { id: tab }), tab === "errors" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) vs threshold \u03C4 \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 10 } }, "K=", K, ", r=", r, ", N=", N, ", S=", S, ", \u0394=", Delta, "\xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "\u03B1(\u03C4)"), " = Type I (false positive at N_A=K) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "\u03B2(\u03C4,\u0394)"), " = Type II (miss at N_A=K+\u0394)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Trials/\u03C4:"), /* @__PURE__ */ React.createElement(
-    "input",
-    {
-      type: "number",
-      value: simTrials,
-      min: 50,
-      max: 5e3,
-      step: 50,
-      onChange: (e) => setSimTrials(Math.max(50, parseInt(e.target.value) || 200)),
-      style: {
-        background: C.bg,
-        border: `1px solid ${C.border}`,
-        borderRadius: 5,
-        color: C.text,
-        fontFamily: "monospace",
-        fontSize: 12,
-        padding: "3px 7px",
-        width: 80,
-        outline: "none"
-      }
-    }
-  ), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!errSimData, onClick: runErrSim }, errSimRunning ? "Running\u2026" : errSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), errSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setErrSimData(null) }, "\u2715 Clear"), errSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 from ", simTrials, " hypergeometric draws/\u03C4")), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 380 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: errorDataMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
+  )), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", marginBottom: 14 } },
+    /* @__PURE__ */ React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } },
+      /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" } },
+        TABS_MAIN.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => { setShowTech(false); setTab(t.id); }, style: {
+          background: tab === t.id && !showTech ? C.blue : C.panel,
+          color: tab === t.id && !showTech ? "#fff" : C.text,
+          border: `1px solid ${tab === t.id && !showTech ? C.blue : C.border}`,
+          borderRadius: 6, padding: "6px 15px", cursor: "pointer",
+          fontSize: 12, fontFamily: "monospace", fontWeight: tab === t.id && !showTech ? 700 : 400, transition: "all 0.12s"
+        } }, t.label)),
+        /* @__PURE__ */ React.createElement("div", { style: { width: 1, height: 24, background: C.border, margin: "0 4px" } }),
+        /* @__PURE__ */ React.createElement("button", { onClick: () => { setShowTech((v) => !v); if (!showTech) setTab("errors"); else setTab("detect"); }, style: {
+          background: showTech ? C.purple : "transparent",
+          color: showTech ? "#fff" : C.muted,
+          border: `1px solid ${showTech ? C.purple : C.border}`,
+          borderRadius: 6, padding: "6px 15px", cursor: "pointer",
+          fontSize: 12, fontFamily: "monospace", fontWeight: showTech ? 700 : 400, transition: "all 0.12s"
+        } }, showTech ? "\u25BC Technical" : "\u25B6 Technical")
+      ),
+      showTech && /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", paddingLeft: 4 } },
+        TABS_TECH.map((t) => /* @__PURE__ */ React.createElement("button", { key: t.id, onClick: () => setTab(t.id), style: {
+          background: tab === t.id ? C.purple : C.panel,
+          color: tab === t.id ? "#fff" : C.muted,
+          border: `1px solid ${tab === t.id ? C.purple : C.border}`,
+          borderRadius: 6, padding: "5px 13px", cursor: "pointer",
+          fontSize: 11, fontFamily: "monospace", fontWeight: tab === t.id ? 700 : 400, transition: "all 0.12s"
+        } }, t.label))
+      )
+    ), /* @__PURE__ */ React.createElement("div", { style: { background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: "18px 14px" } }, /* @__PURE__ */ React.createElement(TabDesc, { id: tab }), tab === "errors" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "\u03B1(\u03C4) and \u03B2(\u03C4,\u0394) vs threshold \u03C4 \u2014 log\u2081\u2080 scale"), /* @__PURE__ */ React.createElement("div", { style: { fontSize: 11, color: C.muted, marginBottom: 10 } }, "K=", K, ", r=", r, ", N=", N, ", S=", S, ", \u0394=", Delta, "\xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "\u03B1(\u03C4)"), " = Type I (false positive at N_A=K) \xA0\xB7\xA0", /* @__PURE__ */ React.createElement("span", { style: { color: C.red } }, "\u03B2(\u03C4,\u0394)"), " = Type II (miss at N_A=K+\u0394)"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 12, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, nNodes, " draws/\u03C4"), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!errSimData, onClick: runErrSim }, errSimRunning ? "Running\u2026" : errSimData ? "Re-run Simulation" : "\u25B6 Run Simulation"), errSimData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setErrSimData(null) }, "\u2715 Clear"), errSimData && /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.green, fontFamily: "monospace" } }, "\u2713 Squares = empirical \u03B1/\u03B2 from ", simTrials, " hypergeometric draws/\u03C4")), /* @__PURE__ */ React.createElement(ResponsiveContainer, { width: "100%", height: 380 }, /* @__PURE__ */ React.createElement(ComposedChart, { data: errorDataMerged, margin: { left: 20, right: 20, top: 10, bottom: 22 } }, /* @__PURE__ */ React.createElement(CartesianGrid, { strokeDasharray: "3 3", stroke: C.border }), /* @__PURE__ */ React.createElement(
     XAxis,
     {
       dataKey: "tau",
@@ -1076,28 +1101,7 @@ function DACalculator() {
     const { cx, cy } = p;
     if (!cx || !cy) return null;
     return /* @__PURE__ */ React.createElement("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, fill: C.red, opacity: 0.85 });
-  } })))), tab === "detect" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Detection probability vs N_A/N"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ React.createElement("label", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "Repetitions:"), /* @__PURE__ */ React.createElement(
-    "input",
-    {
-      type: "number",
-      value: simTrials,
-      min: 1,
-      max: 200,
-      step: 5,
-      onChange: (e) => setSimTrials(Math.max(1, parseInt(e.target.value) || 10)),
-      style: {
-        background: C.bg,
-        border: `1px solid ${C.border}`,
-        borderRadius: 5,
-        color: C.text,
-        fontFamily: "monospace",
-        fontSize: 12,
-        padding: "3px 7px",
-        width: 70,
-        outline: "none"
-      }
-    }
-  )), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!simData, onClick: runSimulation }, simRunning ? "Running\u2026" : simData ? "Re-run Simulation" : "\u25B6 Run Simulation"), simData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setSimData(null) }, "\u2715 Clear"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "\u03C4=", tau, " \xB7 S=", S, " \xB7 n=", nNodes)), simData && /* @__PURE__ */ React.createElement("div", { style: {
+  } })))), tab === "detect" && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(SecHead, null, "Detection probability vs N_A/N"), /* @__PURE__ */ React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" } }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "n=", nNodes, " repetitions"), /* @__PURE__ */ React.createElement(Btn, { color: C.green, active: !!simData, onClick: runSimulation }, simRunning ? "Running\u2026" : simData ? "Re-run Simulation" : "\u25B6 Run Simulation"), simData && /* @__PURE__ */ React.createElement(Btn, { color: C.red, active: false, onClick: () => setSimData(null) }, "\u2715 Clear"), /* @__PURE__ */ React.createElement("span", { style: { fontSize: 11, color: C.muted, fontFamily: "monospace" } }, "\u03C4=", tau, " \xB7 S=", S, " \xB7 n=", nNodes)), simData && /* @__PURE__ */ React.createElement("div", { style: {
     marginBottom: 10,
     padding: "5px 12px",
     borderRadius: 5,
@@ -1985,7 +1989,7 @@ function DACalculator() {
     border: `1px solid ${C.border}`,
     fontSize: 10,
     color: C.muted
-  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Interpretation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 is the number of blobs the builder must inspect to fill a block with N_B accepted blobs, with confidence q. For unrecoverable data (p=\u03B5), \u03C4 \u2248 N_B/\u03B5 \u2014 the builder wastes \u22481/\u03B5 attempts per accepted blob. For recoverable data (p\u22481), \u03C4 \u2248 N_B \u2014 almost no waste. Current \u03B5=", epsilon, ": \u03C4 \u2248 N_B/\u03B5 = ", (1 / epsilon).toFixed(0), "\xB7N_B (unrecoverable), \u03C4 \u2248 N_B (recoverable).")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, fontSize: 10, color: C.muted, fontFamily: "monospace", textAlign: "center", opacity: 0.45 } }, "DA SAMPLING ANALYSIS \xB7 HYPERGEOMETRIC MODEL \xB7 N=", N, " COLUMNS \xB7 K+1 RECOVERY THRESHOLD"));
+  } }, /* @__PURE__ */ React.createElement("span", { style: { color: C.blue } }, "Interpretation:"), "\xA0\u03C4\u2090\u2080\u209A\u2089 is the number of blobs the builder must inspect to fill a block with N_B accepted blobs, with confidence q. For unrecoverable data (p=\u03B5), \u03C4 \u2248 N_B/\u03B5 \u2014 the builder wastes \u22481/\u03B5 attempts per accepted blob. For recoverable data (p\u22481), \u03C4 \u2248 N_B \u2014 almost no waste. Current \u03B5=", epsilon, ": \u03C4 \u2248 N_B/\u03B5 = ", (1 / epsilon).toFixed(0), "\xB7N_B (unrecoverable), \u03C4 \u2248 N_B (recoverable).")))), /* @__PURE__ */ React.createElement("div", { style: { marginTop: 14, fontSize: 10, color: C.muted, fontFamily: "monospace", textAlign: "center", opacity: 0.45 } }, "DA SAMPLING ANALYSIS \xB7 HYPERGEOMETRIC MODEL \xB7 N=", N, " COLUMNS \xB7 K+1 RECOVERY THRESHOLD"))));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ React.createElement(DACalculator, null));
